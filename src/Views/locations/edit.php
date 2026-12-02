@@ -12,23 +12,23 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
             <p class="text-xs sm:text-sm text-slate-500 mt-1">Perbarui informasi, perbaiki link peta, atau kelola media tersemat.</p>
         </header>
 
-        <form action="/locations/<?= $location['id'] ?>/edit" method="POST" enctype="multipart/form-data" class="space-y-8">
+        <form id="edit-location-form" action="/locations/<?= $location['id'] ?>/edit" method="POST" enctype="multipart/form-data" class="space-y-8" data-submit-loading="Menyimpan Perubahan...">
             <!-- 1. Google Maps Link & Auto Extractor -->
             <fieldset class="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-4">
                 <legend class="text-xs font-bold uppercase tracking-wider text-blue-600 px-2">1. Tautan Google Maps & Koordinat</legend>
                 
                 <div>
                     <label for="maps_url" class="form-label required">Link Google Maps</label>
-                    <div class="flex gap-2">
+                    <div class="flex flex-col sm:flex-row gap-2">
                         <input 
                             type="url" 
                             name="maps_url" 
                             id="maps_url" 
-                            class="form-control" 
+                            class="form-control min-w-0 flex-1" 
                             value="<?= htmlspecialchars($location['maps_url']) ?>" 
                             required
                         >
-                        <button type="button" id="btn-extract-coords" class="btn btn-secondary flex-shrink-0 flex items-center gap-1.5 text-xs">
+                        <button type="button" id="btn-extract-coords" class="btn btn-secondary w-full sm:w-auto flex-shrink-0 flex items-center justify-center gap-1.5 text-xs py-2.5">
                             <svg class="w-3.5 h-3.5 icon-spin-hidden" id="extract-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-dasharray="32" stroke-linecap="round"></circle></svg>
                             <span>Deteksi Ulang</span>
                         </button>
@@ -39,11 +39,11 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label for="latitude" class="form-label">Latitude</label>
-                        <input type="number" step="any" name="latitude" id="latitude" class="form-control" value="<?= htmlspecialchars($location['latitude'] ?? '') ?>">
+                        <input type="text" inputmode="decimal" name="latitude" id="latitude" class="form-control" value="<?= htmlspecialchars($location['latitude'] ?? '') ?>" placeholder="-6.2088">
                     </div>
                     <div>
                         <label for="longitude" class="form-label">Longitude</label>
-                        <input type="number" step="any" name="longitude" id="longitude" class="form-control" value="<?= htmlspecialchars($location['longitude'] ?? '') ?>">
+                        <input type="text" inputmode="decimal" name="longitude" id="longitude" class="form-control" value="<?= htmlspecialchars($location['longitude'] ?? '') ?>" placeholder="106.8456">
                     </div>
                 </div>
             </fieldset>
@@ -111,14 +111,11 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                         <div class="space-y-2">
                             <?php foreach ($location['media'] as $med): ?>
                                 <div class="flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200 text-xs">
-                                    <div class="flex items-center gap-2 overflow-hidden mr-2">
-                                        <span class="media-tag media-tag-<?= strtolower($med['media_type']) ?>"><?= htmlspecialchars($med['media_type']) ?></span>
+                                    <div class="flex items-center gap-2 overflow-hidden mr-2 min-w-0">
+                                        <span class="media-tag media-tag-<?= strtolower($med['media_type']) ?> shrink-0"><?= htmlspecialchars($med['media_type']) ?></span>
                                         <span class="truncate text-slate-600 max-w-xs" title="<?= htmlspecialchars($med['media_url']) ?>"><?= htmlspecialchars($med['media_url']) ?></span>
                                     </div>
-                                    <form action="/locations/media/<?= $med['id'] ?>/delete" method="POST" onsubmit="return confirm('Hapus media ini?');">
-                                        <input type="hidden" name="location_id" value="<?= $location['id'] ?>">
-                                        <button type="submit" class="text-red-500 hover:text-red-700 font-bold px-1.5 py-0.5 rounded text-sm cursor-pointer" title="Hapus media">&times;</button>
-                                    </form>
+                                    <button type="submit" form="delete-media-<?= $med['id'] ?>" class="shrink-0 w-7 h-7 inline-flex items-center justify-center text-red-500 hover:text-red-700 hover:bg-red-50 font-bold rounded-lg text-base cursor-pointer" aria-label="Hapus media" title="Hapus media">&times;</button>
                                 </div>
                             <?php endforeach; ?>
                         </div>
@@ -136,11 +133,19 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                 </div>
             </fieldset>
 
-            <div class="pt-6 border-t border-slate-100 flex items-center justify-end gap-3">
-                <a href="/locations/<?= $location['id'] ?>" class="btn btn-outline">Batal</a>
-                <button type="submit" class="btn btn-primary btn-lg">Perbarui Lokasi</button>
+            <div class="pt-6 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3">
+                <a href="/locations/<?= $location['id'] ?>" class="btn btn-outline w-full sm:w-auto py-2.5">Batal</a>
+                <button type="submit" class="btn btn-primary btn-lg w-full sm:w-auto">Perbarui Lokasi</button>
             </div>
         </form>
+
+        <?php if (!empty($location['media'])): ?>
+            <?php foreach ($location['media'] as $med): ?>
+                <form id="delete-media-<?= $med['id'] ?>" action="/locations/media/<?= $med['id'] ?>/delete" method="POST" class="hidden" onsubmit="return confirm('Hapus media ini?');">
+                    <input type="hidden" name="location_id" value="<?= $location['id'] ?>">
+                </form>
+            <?php endforeach; ?>
+        <?php endif; ?>
     </div>
 </main>
 

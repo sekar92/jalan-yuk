@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initNavbarDropdowns();
     initCoordinateExtractor();
     initDynamicMediaInputs();
+    initFormSubmitFeedback();
     initSingleSpotMap();
     initMasterMap();
     initImagePreview();
@@ -183,6 +184,31 @@ function initDynamicMediaInputs() {
         });
 
         container.appendChild(row);
+    });
+}
+
+/* -------------------------------------------------------------
+ * 2b. Form Submit Feedback & Mobile URL Sanitization
+ * ------------------------------------------------------------- */
+function initFormSubmitFeedback() {
+    document.querySelectorAll('form[data-submit-loading]').forEach(form => {
+        form.addEventListener('submit', () => {
+            const mapsInput = form.querySelector('#maps_url');
+            if (mapsInput && mapsInput.value) {
+                const match = mapsInput.value.trim().match(/https?:\/\/[^\s"'<>]+/i);
+                if (match) {
+                    mapsInput.value = match[0].replace(/[.,;)]+$/, '');
+                }
+            }
+
+            const submitBtn = Array.from(form.querySelectorAll('button[type="submit"]'))
+                .find(b => !b.hasAttribute('form') || b.getAttribute('form') === form.id);
+
+            if (submitBtn && form.checkValidity()) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = form.dataset.submitLoading || 'Menyimpan...';
+            }
+        });
     });
 }
 

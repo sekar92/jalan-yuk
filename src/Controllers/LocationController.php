@@ -54,8 +54,8 @@ class LocationController
         $title = trim($_POST['title'] ?? '');
         $categoryId = (int)($_POST['category_id'] ?? 0);
         $mapsUrl = MapsHelper::normalizeUrl($_POST['maps_url'] ?? '');
-        $latitude = (isset($_POST['latitude']) && trim((string)$_POST['latitude']) !== '') ? (float)$_POST['latitude'] : null;
-        $longitude = (isset($_POST['longitude']) && trim((string)$_POST['longitude']) !== '') ? (float)$_POST['longitude'] : null;
+        $latitude = (isset($_POST['latitude']) && trim((string)$_POST['latitude']) !== '') ? (float)str_replace(',', '.', trim((string)$_POST['latitude'])) : null;
+        $longitude = (isset($_POST['longitude']) && trim((string)$_POST['longitude']) !== '') ? (float)str_replace(',', '.', trim((string)$_POST['longitude'])) : null;
         $visitStatus = $_POST['visit_status'] ?? 'Wishlist';
         $description = trim($_POST['description'] ?? '');
         $personalNotes = trim($_POST['personal_notes'] ?? '');
@@ -163,8 +163,8 @@ class LocationController
         $title = trim($_POST['title'] ?? '');
         $categoryId = (int)($_POST['category_id'] ?? 0);
         $mapsUrl = MapsHelper::normalizeUrl($_POST['maps_url'] ?? '');
-        $latitude = (isset($_POST['latitude']) && trim((string)$_POST['latitude']) !== '') ? (float)$_POST['latitude'] : null;
-        $longitude = (isset($_POST['longitude']) && trim((string)$_POST['longitude']) !== '') ? (float)$_POST['longitude'] : null;
+        $latitude = (isset($_POST['latitude']) && trim((string)$_POST['latitude']) !== '') ? (float)str_replace(',', '.', trim((string)$_POST['latitude'])) : null;
+        $longitude = (isset($_POST['longitude']) && trim((string)$_POST['longitude']) !== '') ? (float)str_replace(',', '.', trim((string)$_POST['longitude'])) : null;
         $visitStatus = $_POST['visit_status'] ?? 'Wishlist';
         $description = trim($_POST['description'] ?? '');
         $personalNotes = trim($_POST['personal_notes'] ?? '');

@@ -24,6 +24,11 @@
     --mobile-nav-height: 60px;
   }
 
+  html {
+    scroll-padding-top: calc(var(--header-height) + 1rem);
+    scroll-padding-bottom: calc(var(--mobile-nav-height) + 2rem);
+  }
+
   body {
     @apply bg-slate-50 text-slate-800 antialiased font-sans min-h-screen flex flex-col;
   }

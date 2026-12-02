@@ -11,23 +11,23 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
             <p class="text-xs sm:text-sm text-slate-500 mt-1">Masukkan tautan Google Maps tempat favorit Anda dan sematkan ulasan media sosial terkait.</p>
         </header>
 
-        <form action="/locations" method="POST" enctype="multipart/form-data" class="space-y-8" id="create-location-form">
+        <form action="/locations" method="POST" enctype="multipart/form-data" class="space-y-8" id="create-location-form" data-submit-loading="Menyimpan Lokasi...">
             <!-- 1. Google Maps Link & Auto Extractor -->
             <fieldset class="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-4">
                 <legend class="text-xs font-bold uppercase tracking-wider text-blue-600 px-2">1. Tautan Google Maps & Koordinat</legend>
                 
                 <div>
                     <label for="maps_url" class="form-label required">Link Google Maps / Shortlink</label>
-                    <div class="flex gap-2">
+                    <div class="flex flex-col sm:flex-row gap-2">
                         <input 
                             type="url" 
                             name="maps_url" 
                             id="maps_url" 
-                            class="form-control" 
+                            class="form-control min-w-0 flex-1" 
                             placeholder="https://maps.app.goo.gl/... atau https://maps.google.com/?q=..." 
                             required
                         >
-                        <button type="button" id="btn-extract-coords" class="btn btn-secondary flex-shrink-0 flex items-center gap-1.5 text-xs">
+                        <button type="button" id="btn-extract-coords" class="btn btn-secondary w-full sm:w-auto flex-shrink-0 flex items-center justify-center gap-1.5 text-xs py-2.5">
                             <svg class="w-3.5 h-3.5 icon-spin-hidden" id="extract-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-dasharray="32" stroke-linecap="round"></circle></svg>
                             <span>Deteksi Koordinat</span>
                         </button>
@@ -38,11 +38,11 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label for="latitude" class="form-label">Latitude</label>
-                        <input type="number" step="any" name="latitude" id="latitude" class="form-control" placeholder="-6.2088">
+                        <input type="text" inputmode="decimal" name="latitude" id="latitude" class="form-control" placeholder="-6.2088">
                     </div>
                     <div>
                         <label for="longitude" class="form-label">Longitude</label>
-                        <input type="number" step="any" name="longitude" id="longitude" class="form-control" placeholder="106.8456">
+                        <input type="text" inputmode="decimal" name="longitude" id="longitude" class="form-control" placeholder="106.8456">
                     </div>
                 </div>
             </fieldset>
@@ -113,9 +113,9 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                 </div>
             </fieldset>
 
-            <div class="pt-6 border-t border-slate-100 flex items-center justify-end gap-3">
-                <a href="/" class="btn btn-outline">Batal</a>
-                <button type="submit" class="btn btn-primary btn-lg">Simpan & Publikasikan</button>
+            <div class="pt-6 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3">
+                <a href="/" class="btn btn-outline w-full sm:w-auto py-2.5">Batal</a>
+                <button type="submit" class="btn btn-primary btn-lg w-full sm:w-auto">Simpan & Publikasikan</button>
             </div>
         </form>
     </div>
