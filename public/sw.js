@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jalanyuk-cache-v6';
+const CACHE_NAME = 'jalanyuk-cache-v7';
 const STATIC_ASSETS = [
     '/',
     '/assets/css/app.css',

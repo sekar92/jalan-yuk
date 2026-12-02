@@ -52,20 +52,20 @@ $currentUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
         </nav>
 
         <!-- Action / Auth buttons -->
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
             <?php if (Auth::check()): ?>
-                <a href="/locations/create" class="btn btn-primary btn-sm flex items-center gap-1.5">
+                <a href="/locations/create" class="btn btn-primary btn-sm hidden md:inline-flex items-center gap-1.5">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                     <span>Tambah Tempat</span>
                 </a>
-                <div class="user-badge-menu" id="user-dropdown-wrapper">
-                    <button type="button" class="user-pill user-pill-btn flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 hover:bg-white hover:border-blue-300 transition-all cursor-pointer" id="user-menu-btn" aria-expanded="false" aria-haspopup="true">
-                        <span class="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+                <div class="user-badge-menu min-w-0" id="user-dropdown-wrapper">
+                    <button type="button" class="user-pill user-pill-btn flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 hover:bg-white hover:border-blue-300 transition-all cursor-pointer max-w-full" id="user-menu-btn" aria-expanded="false" aria-haspopup="true">
+                        <span class="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
                             <?= strtoupper(substr($currentUser['username'], 0, 1)) ?>
                         </span>
-                        <span class="text-xs sm:text-sm font-semibold text-slate-800"><?= htmlspecialchars($currentUser['username']) ?></span>
-                        <span class="role-pill role-<?= strtolower($currentUser['role']) ?>"><?= htmlspecialchars($currentUser['role']) ?></span>
-                        <svg class="dropdown-chevron w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <span class="text-xs sm:text-sm font-semibold text-slate-800 truncate max-w-[110px] sm:max-w-[160px]"><?= htmlspecialchars($currentUser['username']) ?></span>
+                        <span class="role-pill role-<?= strtolower($currentUser['role']) ?> hidden sm:inline-block shrink-0"><?= htmlspecialchars($currentUser['role']) ?></span>
+                        <svg class="dropdown-chevron w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     <div class="user-dropdown" role="menu">
                         <a href="/my-locations" class="dropdown-item" role="menuitem">

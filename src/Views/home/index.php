@@ -10,7 +10,7 @@ $searchQuery = $_GET['q'] ?? '';
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
     <!-- Hero Section -->
-    <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-800 text-white p-8 sm:p-12 shadow-xl mb-8">
+    <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-800 text-white p-6 sm:p-12 shadow-xl mb-8">
         <!-- Subtle decorative glow circles -->
         <div class="absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-white/5 pointer-events-none" aria-hidden="true"></div>
         <div class="absolute -left-16 -top-16 w-64 h-64 rounded-full bg-white/5 pointer-events-none" aria-hidden="true"></div>
@@ -27,37 +27,43 @@ $searchQuery = $_GET['q'] ?? '';
             </p>
 
             <!-- Search Form with Full-Text Search -->
-            <form action="/" method="GET" class="w-full">
-                <?php if ($activeCategory): ?>
-                    <input type="hidden" name="category" value="<?= $activeCategory ?>">
-                <?php endif; ?>
-                <?php if ($activeStatus): ?>
-                    <input type="hidden" name="status" value="<?= htmlspecialchars($activeStatus) ?>">
-                <?php endif; ?>
-
-                <div class="flex items-center bg-white rounded-full p-1.5 sm:p-2 shadow-2xl border border-white/20">
-                    <div class="pl-3.5 pr-2 text-slate-400">
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                            <circle cx="11" cy="11" r="8"></circle>
-                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                        </svg>
-                    </div>
-                    <input 
-                        type="text" 
-                        name="q" 
-                        value="<?= htmlspecialchars($searchQuery) ?>" 
-                        placeholder="Cari tempat, tips lifehack, atau makanan... (Full-text search)"
-                        class="flex-1 bg-transparent border-none outline-none text-slate-800 text-sm sm:text-base placeholder-slate-400 px-2 py-1"
-                        aria-label="Pencarian tempat"
-                    >
-                    <?php if (!empty($searchQuery)): ?>
-                        <a href="/<?= $activeCategory ? '?category=' . $activeCategory : '' ?>" class="p-1 text-slate-400 hover:text-slate-600 mr-2 text-xl leading-none" title="Hapus pencarian">&times;</a>
+            <search class="block w-full">
+                <form action="/" method="GET" class="w-full">
+                    <?php if ($activeCategory): ?>
+                        <input type="hidden" name="category" value="<?= $activeCategory ?>">
                     <?php endif; ?>
-                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm px-6 py-2.5 rounded-full transition-colors duration-150 shadow-md">
-                        Cari
-                    </button>
-                </div>
-            </form>
+                    <?php if ($activeStatus): ?>
+                        <input type="hidden" name="status" value="<?= htmlspecialchars($activeStatus) ?>">
+                    <?php endif; ?>
+
+                    <div class="flex items-center gap-1.5 bg-white rounded-full p-1.5 sm:p-2 shadow-2xl border border-white/20 w-full">
+                        <div class="pl-3 pr-1 sm:pl-3.5 sm:pr-2 text-slate-400 shrink-0">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                        </div>
+                        <input 
+                            type="search" 
+                            name="q" 
+                            value="<?= htmlspecialchars($searchQuery) ?>" 
+                            placeholder="Cari tempat, kuliner, atau tips..."
+                            enterkeyhint="search"
+                            autocorrect="off"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            class="min-w-0 flex-1 bg-transparent border-none outline-none text-slate-800 text-base placeholder-slate-400 px-1.5 py-1.5 [&::-webkit-search-cancel-button]:hidden"
+                            aria-label="Pencarian tempat"
+                        >
+                        <?php if (!empty($searchQuery)): ?>
+                            <a href="/<?= $activeCategory ? '?category=' . $activeCategory : '' ?>" class="shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-xl leading-none" aria-label="Hapus pencarian" title="Hapus pencarian">&times;</a>
+                        <?php endif; ?>
+                        <button type="submit" class="shrink-0 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm px-5 sm:px-6 py-2.5 min-h-[44px] rounded-full transition-colors duration-150 shadow-md">
+                            Cari
+                        </button>
+                    </div>
+                </form>
+            </search>
         </div>
     </section>
 
