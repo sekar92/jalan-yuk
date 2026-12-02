@@ -10,6 +10,7 @@ class ApiController
     public function extractCoords(): void
     {
         header('Content-Type: application/json; charset=utf-8');
+        ini_set('serialize_precision', '14');
 
         $url = $_POST['url'] ?? '';
         if (empty($url)) {

@@ -83,8 +83,29 @@ function initCoordinateExtractor() {
 
     if (!btn || !urlInput) return;
 
+    function cleanMapsInputValue(val) {
+        const trimmed = val.trim();
+        const match = trimmed.match(/https?:\/\/[^\s"'<>]+/i);
+        return match ? match[0].replace(/[.,;)]+$/, '') : trimmed;
+    }
+
+    urlInput.addEventListener('paste', () => {
+        setTimeout(() => {
+            const cleaned = cleanMapsInputValue(urlInput.value);
+            if (cleaned && cleaned !== urlInput.value) {
+                urlInput.value = cleaned;
+            }
+            if (cleaned && latInput && lngInput && !latInput.value && !lngInput.value) {
+                btn.click();
+            }
+        }, 50);
+    });
+
     btn.addEventListener('click', async () => {
-        const url = urlInput.value.trim();
+        const url = cleanMapsInputValue(urlInput.value);
+        if (url && url !== urlInput.value) {
+            urlInput.value = url;
+        }
         if (!url) {
             alert('Silakan masukkan link Google Maps terlebih dahulu.');
             urlInput.focus();
