@@ -205,8 +205,11 @@ function initFormSubmitFeedback() {
                 .find(b => !b.hasAttribute('form') || b.getAttribute('form') === form.id);
 
             if (submitBtn && form.checkValidity()) {
-                submitBtn.disabled = true;
-                submitBtn.textContent = form.dataset.submitLoading || 'Menyimpan...';
+                const loadingText = form.dataset.submitLoading || 'Menyimpan...';
+                setTimeout(() => {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = loadingText;
+                }, 0);
             }
         });
     });
@@ -422,32 +425,94 @@ function initMasterMap() {
 }
 
 /* -------------------------------------------------------------
- * 5. Image File Preview
+ * 5. Image File Preview & Client-Side Auto-Compression
  * ------------------------------------------------------------- */
 function initImagePreview() {
     const fileInput = document.getElementById('image_file');
     const previewContainer = document.getElementById('image-preview');
 
-    if (!fileInput || !previewContainer) return;
+    if (!fileInput) return;
 
     fileInput.addEventListener('change', () => {
-        previewContainer.innerHTML = '';
-        const file = fileInput.files[0];
-        if (file && file.type.startsWith('image/')) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const img = document.createElement('img');
-                img.src = e.target.result;
-                img.style.maxWidth = '180px';
-                img.style.maxHeight = '120px';
-                img.style.objectFit = 'cover';
-                img.style.borderRadius = 'var(--radius-md)';
-                img.style.marginTop = '0.75rem';
-                img.style.border = '1px solid var(--slate-200)';
-                previewContainer.appendChild(img);
+        if (previewContainer) previewContainer.innerHTML = '';
+        const file = fileInput.files && fileInput.files[0];
+        if (!file || !file.type.startsWith('image/')) return;
+
+        const objectUrl = URL.createObjectURL(file);
+        const imgEl = new Image();
+
+        imgEl.onload = () => {
+            const MAX_DIM = 1920;
+            const MAX_BYTES = 1200 * 1024; // 1.2 MB threshold
+            let targetW = imgEl.naturalWidth;
+            let targetH = imgEl.naturalHeight;
+
+            const needsResize = file.size > MAX_BYTES || targetW > MAX_DIM || targetH > MAX_DIM;
+
+            const renderPreview = (src, sizeBytes) => {
+                if (!previewContainer) return;
+                previewContainer.innerHTML = '';
+                const previewImg = document.createElement('img');
+                previewImg.src = src;
+                previewImg.alt = 'Pratinjau foto';
+                previewImg.style.maxWidth = '180px';
+                previewImg.style.maxHeight = '120px';
+                previewImg.style.objectFit = 'cover';
+                previewImg.style.borderRadius = 'var(--radius-md)';
+                previewImg.style.marginTop = '0.75rem';
+                previewImg.style.border = '1px solid var(--slate-200)';
+                previewContainer.appendChild(previewImg);
+
+                const sizeHint = document.createElement('small');
+                sizeHint.className = 'form-hint';
+                sizeHint.textContent = `Siap diunggah (${Math.round(sizeBytes / 1024)} KB)`;
+                previewContainer.appendChild(sizeHint);
             };
-            reader.readAsDataURL(file);
-        }
+
+            if (!needsResize || file.type === 'image/gif' || typeof DataTransfer === 'undefined') {
+                renderPreview(objectUrl, file.size);
+                return;
+            }
+
+            if (targetW > MAX_DIM || targetH > MAX_DIM) {
+                const ratio = Math.min(MAX_DIM / targetW, MAX_DIM / targetH);
+                targetW = Math.round(targetW * ratio);
+                targetH = Math.round(targetH * ratio);
+            }
+
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = targetW;
+                canvas.height = targetH;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(imgEl, 0, 0, targetW, targetH);
+
+                canvas.toBlob((blob) => {
+                    if (blob && blob.size < file.size) {
+                        const baseName = file.name.replace(/\.[^.]+$/, '') || 'photo';
+                        const compressedFile = new File([blob], `${baseName}.jpg`, {
+                            type: 'image/jpeg',
+                            lastModified: Date.now()
+                        });
+                        const dt = new DataTransfer();
+                        dt.items.add(compressedFile);
+                        fileInput.files = dt.files;
+                        renderPreview(URL.createObjectURL(compressedFile), compressedFile.size);
+                        URL.revokeObjectURL(objectUrl);
+                    } else {
+                        renderPreview(objectUrl, file.size);
+                    }
+                }, 'image/jpeg', 0.85);
+            } catch (err) {
+                renderPreview(objectUrl, file.size);
+            }
+        };
+
+        imgEl.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+        };
+
+        imgEl.src = objectUrl;
     });
 }
 

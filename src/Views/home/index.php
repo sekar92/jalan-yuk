@@ -142,9 +142,10 @@ $searchQuery = $_GET['q'] ?? '';
                 <?php foreach ($locations as $loc): ?>
                     <article class="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col">
                         <!-- Card Media Header -->
+                        <?php $thumbSrc = !empty($loc['thumbnail_path']) ? '/uploads/' . $loc['thumbnail_path'] : ($loc['thumbnail_url'] ?? ''); ?>
                         <div class="relative h-48 w-full bg-slate-100 overflow-hidden">
-                            <?php if (!empty($loc['thumbnail_path'])): ?>
-                                <img src="/uploads/<?= htmlspecialchars($loc['thumbnail_path']) ?>" alt="<?= htmlspecialchars($loc['title']) ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
+                            <?php if (!empty($thumbSrc)): ?>
+                                <img src="<?= htmlspecialchars($thumbSrc) ?>" alt="<?= htmlspecialchars($loc['title']) ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
                             <?php else: ?>
                                 <div class="w-full h-full flex items-center justify-center bg-gradient-to-tr from-slate-200 to-slate-100 text-slate-400">
                                     <svg class="w-12 h-12 opacity-50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">

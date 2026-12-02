@@ -130,6 +130,7 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                 <div>
                     <label for="image_file" class="form-label">Upload Foto / Banner Baru</label>
                     <input type="file" name="image_file" id="image_file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
+                    <div id="image-preview"></div>
                 </div>
             </fieldset>
 

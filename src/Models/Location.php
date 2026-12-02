@@ -18,8 +18,8 @@ class Location
                 c.name AS category_name,
                 c.slug AS category_slug,
                 u.username AS author_name,
-                (SELECT media_url FROM location_media WHERE location_id = l.id AND media_type = 'Image' LIMIT 1) AS thumbnail_url,
-                (SELECT file_path FROM location_media WHERE location_id = l.id AND media_type = 'Image' LIMIT 1) AS thumbnail_path,
+                (SELECT media_url FROM location_media WHERE location_id = l.id AND media_type = 'Image' ORDER BY id DESC LIMIT 1) AS thumbnail_url,
+                (SELECT file_path FROM location_media WHERE location_id = l.id AND media_type = 'Image' ORDER BY id DESC LIMIT 1) AS thumbnail_path,
                 (SELECT COUNT(*) FROM location_media WHERE location_id = l.id) AS media_count
             FROM locations l
             JOIN categories c ON l.category_id = c.id
