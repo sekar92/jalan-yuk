@@ -7,6 +7,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initNavbarDropdowns();
     initCoordinateExtractor();
     initDynamicMediaInputs();
+    initSocialThumbnailFetcher();
+    initShareAndLike();
     initFormSubmitFeedback();
     initSingleSpotMap();
     initMasterMap();
@@ -135,8 +137,18 @@ function initCoordinateExtractor() {
                 if (latInput) latInput.value = data.latitude;
                 if (lngInput) lngInput.value = data.longitude;
 
+                const gRatingInput = document.getElementById('google_rating');
+                const gReviewsInput = document.getElementById('google_reviews_count');
+                if (gRatingInput && data.google_rating !== null && data.google_rating !== undefined) {
+                    gRatingInput.value = data.google_rating;
+                }
+                if (gReviewsInput && data.google_reviews_count !== null && data.google_reviews_count !== undefined) {
+                    gReviewsInput.value = data.google_reviews_count;
+                }
+
                 if (hint) {
-                    hint.textContent = `✓ Koordinat berhasil terdeteksi: ${data.latitude}, ${data.longitude}`;
+                    const gInfo = data.google_rating ? ` | Google Maps: ⭐ ${data.google_rating}` : '';
+                    hint.textContent = `✓ Koordinat berhasil terdeteksi: ${data.latitude}, ${data.longitude}${gInfo}`;
                     hint.style.color = 'var(--success-dark)';
                 }
             } else {
@@ -175,7 +187,7 @@ function initDynamicMediaInputs() {
         row.style.marginTop = '0.5rem';
 
         row.innerHTML = `
-            <input type="url" name="media_urls[]" class="form-control" placeholder="https://www.tiktok.com/@... atau https://youtu.be/... atau Instagram">
+            <input type="url" name="media_urls[]" class="form-control social-media-url-input" placeholder="https://www.tiktok.com/@... atau https://youtu.be/... atau Instagram">
             <button type="button" class="btn btn-outline btn-sm btn-remove-media" style="color: var(--danger);">&times;</button>
         `;
 
@@ -188,7 +200,141 @@ function initDynamicMediaInputs() {
 }
 
 /* -------------------------------------------------------------
- * 2b. Form Submit Feedback & Mobile URL Sanitization
+ * 2a. Auto-Fetch Social Media Thumbnail (YouTube / TikTok / IG)
+ * ------------------------------------------------------------- */
+function initSocialThumbnailFetcher() {
+    const previewBox = document.getElementById('social-thumb-preview');
+    const hiddenThumbInput = document.getElementById('social_thumbnail_url');
+    if (!previewBox || !hiddenThumbInput) return;
+
+    let lastCheckedUrl = '';
+
+    async function tryFetchThumb(url) {
+        const clean = (url || '').trim();
+        if (!clean || clean === lastCheckedUrl || !/^https?:\/\//i.test(clean)) return;
+        lastCheckedUrl = clean;
+
+        previewBox.innerHTML = '<span class="text-xs text-blue-600">Mengambil thumbnail otomatis dari tautan media sosial...</span>';
+        try {
+            const fd = new FormData();
+            fd.append('url', clean);
+            const res = await fetch('/api/fetch-thumbnail', { method: 'POST', body: fd });
+            const data = await res.json();
+            if (data.success && data.thumbnail_url) {
+                hiddenThumbInput.value = data.thumbnail_url;
+                previewBox.innerHTML = `
+                    <div class="flex items-center gap-3 p-2.5 rounded-xl bg-white border border-emerald-200">
+                        <img src="${escapeHtml(data.thumbnail_url)}" alt="Thumbnail Sosmed" class="w-16 h-16 rounded-lg object-cover shrink-0">
+                        <div class="text-xs">
+                            <div class="font-bold text-emerald-700">✓ Thumbnail ${escapeHtml(data.media_type)} berhasil diambil otomatis!</div>
+                            <div class="text-slate-500">Anda tidak perlu mengunggah foto sampul manual.</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                previewBox.innerHTML = '';
+            }
+        } catch (err) {
+            previewBox.innerHTML = '';
+        }
+    }
+
+    document.addEventListener('change', (e) => {
+        if (e.target && e.target.classList && e.target.classList.contains('social-media-url-input')) {
+            tryFetchThumb(e.target.value);
+        }
+    });
+
+    document.addEventListener('paste', (e) => {
+        if (e.target && e.target.classList && e.target.classList.contains('social-media-url-input')) {
+            setTimeout(() => tryFetchThumb(e.target.value), 100);
+        }
+    });
+}
+
+/* -------------------------------------------------------------
+ * 2b. Share Link / Blog Embed & Interactive Love Toggle
+ * ------------------------------------------------------------- */
+function initShareAndLike() {
+    // Copy Link & Copy Blog Embed HTML buttons
+    document.querySelectorAll('.btn-copy-text').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const text = btn.getAttribute('data-copy') || '';
+            const original = btn.innerHTML;
+            try {
+                await navigator.clipboard.writeText(text);
+                btn.textContent = '✓ Tersalin!';
+                setTimeout(() => { btn.innerHTML = original; }, 2000);
+            } catch (err) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                btn.textContent = '✓ Tersalin!';
+                setTimeout(() => { btn.innerHTML = original; }, 2000);
+            }
+        });
+    });
+
+    // Native Web Share API on mobile devices
+    const nativeShareBtn = document.getElementById('btn-native-share');
+    if (nativeShareBtn && navigator.share) {
+        nativeShareBtn.classList.remove('hidden');
+        nativeShareBtn.addEventListener('click', () => {
+            navigator.share({
+                title: nativeShareBtn.dataset.title || 'Jalan Yuk!',
+                text: `Cek rekomendasi tempat ini di Jalan Yuk!: ${nativeShareBtn.dataset.title || ''}`,
+                url: nativeShareBtn.dataset.url || window.location.href
+            }).catch(() => {});
+        });
+    }
+
+    // AJAX Love Toggle
+    const likeForm = document.getElementById('like-location-form');
+    const likeBtn = document.getElementById('btn-like-location');
+    if (likeForm && likeBtn) {
+        likeForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            likeBtn.disabled = true;
+            try {
+                const res = await fetch(likeForm.action, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                });
+                if (res.status === 401) {
+                    window.location.href = '/login';
+                    return;
+                }
+                const data = await res.json();
+                if (data.success) {
+                    const heart = document.getElementById('like-heart-icon');
+                    const countEl = document.getElementById('like-count-value');
+                    if (heart) heart.textContent = data.liked ? '❤️' : '🤍';
+                    if (countEl) countEl.textContent = data.count;
+                    likeBtn.dataset.liked = data.liked ? '1' : '0';
+                    likeBtn.classList.toggle('bg-rose-50', data.liked);
+                    likeBtn.classList.toggle('text-rose-600', data.liked);
+                    likeBtn.classList.toggle('border-rose-200', data.liked);
+                    likeBtn.classList.toggle('bg-white', !data.liked);
+                    likeBtn.classList.toggle('text-slate-600', !data.liked);
+                    likeBtn.classList.toggle('border-slate-200', !data.liked);
+                }
+            } catch (err) {
+                likeForm.submit();
+            } finally {
+                likeBtn.disabled = false;
+            }
+        });
+    }
+}
+
+/* -------------------------------------------------------------
+ * 2c. Form Submit Feedback & Mobile URL Sanitization
  * ------------------------------------------------------------- */
 function initFormSubmitFeedback() {
     document.querySelectorAll('form[data-submit-loading]').forEach(form => {

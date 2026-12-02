@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Helpers\MapsHelper;
+use App\Helpers\MediaHelper;
 use App\Models\Location;
 
 class ApiController
@@ -23,8 +24,37 @@ class ApiController
             'success' => $result['latitude'] !== null && $result['longitude'] !== null,
             'latitude' => $result['latitude'],
             'longitude' => $result['longitude'],
+            'google_rating' => $result['google_rating'] ?? null,
+            'google_reviews_count' => $result['google_reviews_count'] ?? null,
             'resolved_url' => $result['resolved_url'],
             'error' => $result['error'],
+        ]);
+        exit;
+    }
+
+    public function fetchThumbnail(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $url = trim($_POST['url'] ?? '');
+        if ($url === '') {
+            $input = json_decode(file_get_contents('php://input'), true);
+            $url = trim($input['url'] ?? '');
+        }
+
+        if ($url === '') {
+            echo json_encode(['success' => false, 'thumbnail_url' => null, 'error' => 'URL media kosong.']);
+            exit;
+        }
+
+        $type = MediaHelper::detectMediaType($url);
+        $thumb = MediaHelper::fetchSocialThumbnail($url);
+
+        echo json_encode([
+            'success' => $thumb !== null,
+            'media_type' => $type,
+            'thumbnail_url' => $thumb,
+            'error' => $thumb === null ? 'Thumbnail tidak dapat diambil otomatis dari tautan tersebut.' : null,
         ]);
         exit;
     }
@@ -50,7 +80,6 @@ class ApiController
 
         $locations = Location::allPublished($filters);
 
-        // Filter only those with coordinates
         $data = [];
         foreach ($locations as $loc) {
             if ($loc['latitude'] !== null && $loc['longitude'] !== null) {
@@ -64,7 +93,9 @@ class ApiController
                     'visit_status' => $loc['visit_status'],
                     'personal_notes' => $loc['personal_notes'],
                     'maps_url' => $loc['maps_url'],
-                    'thumbnail_url' => !empty($loc['thumbnail_path']) ? '/uploads/' . $loc['thumbnail_path'] : $loc['thumbnail_url'],
+                    'avg_rating' => (float)($loc['avg_rating'] ?? 0),
+                    'like_count' => (int)($loc['like_count'] ?? 0),
+                    'thumbnail_url' => Location::resolveThumbnailSrc($loc),
                     'detail_url' => '/locations/' . $loc['id'],
                 ];
             }

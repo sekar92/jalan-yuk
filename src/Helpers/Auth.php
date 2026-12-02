@@ -3,14 +3,24 @@
 namespace App\Helpers;
 
 use App\Config\Database;
-use PDO;
+use App\Models\ActivityLog;
 
 class Auth
 {
+    private const REMEMBER_COOKIE = 'jalanyuk_remember';
+    private const REMEMBER_DAYS = 30;
+    private static bool $rememberChecked = false;
+
     public static function initSession(): void
     {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
+        }
+
+        // Auto-login via "Ingat Saya" persistent cookie if session is empty
+        if (!isset($_SESSION['user_id']) && !self::$rememberChecked) {
+            self::$rememberChecked = true;
+            self::loginFromRememberCookie();
         }
     }
 
@@ -27,10 +37,13 @@ class Auth
             return null;
         }
 
-        // Return cached or fetch fresh
         if (!isset($_SESSION['user_data'])) {
             $pdo = Database::getConnection();
-            $stmt = $pdo->prepare("SELECT id, username, email, role, created_at FROM users WHERE id = :id");
+            $stmt = $pdo->prepare("
+                SELECT id, username, email, role, full_name, bio, avatar_path,
+                       social_instagram, social_tiktok, social_youtube, social_twitter, social_website, created_at
+                FROM users WHERE id = :id
+            ");
             $stmt->execute([':id' => $_SESSION['user_id']]);
             $user = $stmt->fetch();
             if (!$user) {
@@ -79,7 +92,7 @@ class Auth
         return self::id() !== null && (int)$location['user_id'] === self::id();
     }
 
-    public static function login(string $usernameOrEmail, string $password): bool
+    public static function login(string $usernameOrEmail, string $password, bool $remember = false): bool
     {
         self::initSession();
         $pdo = Database::getConnection();
@@ -92,23 +105,157 @@ class Auth
         $user = $stmt->fetch();
 
         if ($user && password_verify($password, $user['password_hash'])) {
-            $_SESSION['user_id'] = (int)$user['id'];
-            $_SESSION['user_data'] = [
-                'id' => (int)$user['id'],
-                'username' => $user['username'],
-                'email' => $user['email'],
-                'role' => $user['role'],
-                'created_at' => $user['created_at'],
-            ];
+            session_regenerate_id(true);
+            self::setSessionUser($user);
+
+            if ($remember) {
+                self::createRememberToken((int)$user['id']);
+            }
             return true;
         }
 
         return false;
     }
 
+    private static function setSessionUser(array $user): void
+    {
+        $_SESSION['user_id'] = (int)$user['id'];
+        $_SESSION['user_data'] = [
+            'id' => (int)$user['id'],
+            'username' => $user['username'],
+            'email' => $user['email'],
+            'role' => $user['role'],
+            'full_name' => $user['full_name'] ?? null,
+            'bio' => $user['bio'] ?? null,
+            'avatar_path' => $user['avatar_path'] ?? null,
+            'social_instagram' => $user['social_instagram'] ?? null,
+            'social_tiktok' => $user['social_tiktok'] ?? null,
+            'social_youtube' => $user['social_youtube'] ?? null,
+            'social_twitter' => $user['social_twitter'] ?? null,
+            'social_website' => $user['social_website'] ?? null,
+            'created_at' => $user['created_at'] ?? null,
+        ];
+    }
+
+    public static function createRememberToken(int $userId): void
+    {
+        try {
+            $pdo = Database::getConnection();
+            $selector = bin2hex(random_bytes(12));
+            $validator = bin2hex(random_bytes(24));
+            $validatorHash = hash('sha256', $validator);
+            $expiresAt = date('Y-m-d H:i:s', time() + (self::REMEMBER_DAYS * 86400));
+
+            $stmt = $pdo->prepare("
+                INSERT INTO remember_tokens (user_id, selector, validator_hash, expires_at)
+                VALUES (:user_id, :selector, :validator_hash, :expires_at)
+            ");
+            $stmt->execute([
+                ':user_id' => $userId,
+                ':selector' => $selector,
+                ':validator_hash' => $validatorHash,
+                ':expires_at' => $expiresAt,
+            ]);
+
+            $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+
+            setcookie(self::REMEMBER_COOKIE, $selector . ':' . $validator, [
+                'expires' => time() + (self::REMEMBER_DAYS * 86400),
+                'path' => '/',
+                'secure' => $isHttps,
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        } catch (\Throwable $e) {
+            error_log('[RememberToken Create Error] ' . $e->getMessage());
+        }
+    }
+
+    private static function loginFromRememberCookie(): void
+    {
+        $cookieVal = $_COOKIE[self::REMEMBER_COOKIE] ?? '';
+        if ($cookieVal === '' || !str_contains($cookieVal, ':')) {
+            return;
+        }
+
+        [$selector, $validator] = explode(':', $cookieVal, 2);
+        if ($selector === '' || $validator === '') {
+            self::expireRememberCookie();
+            return;
+        }
+
+        try {
+            $pdo = Database::getConnection();
+            $stmt = $pdo->prepare("SELECT * FROM remember_tokens WHERE selector = :selector LIMIT 1");
+            $stmt->execute([':selector' => $selector]);
+            $token = $stmt->fetch();
+
+            if (!$token || strtotime($token['expires_at']) < time()) {
+                if ($token) {
+                    $del = $pdo->prepare("DELETE FROM remember_tokens WHERE id = :id");
+                    $del->execute([':id' => $token['id']]);
+                }
+                self::expireRememberCookie();
+                return;
+            }
+
+            if (!hash_equals($token['validator_hash'], hash('sha256', $validator))) {
+                $del = $pdo->prepare("DELETE FROM remember_tokens WHERE id = :id");
+                $del->execute([':id' => $token['id']]);
+                self::expireRememberCookie();
+                return;
+            }
+
+            $uStmt = $pdo->prepare("SELECT * FROM users WHERE id = :id LIMIT 1");
+            $uStmt->execute([':id' => $token['user_id']]);
+            $user = $uStmt->fetch();
+            if (!$user) {
+                self::expireRememberCookie();
+                return;
+            }
+
+            session_regenerate_id(true);
+            self::setSessionUser($user);
+            ActivityLog::record('AUTO_LOGIN', 'auth', (int)$user['id'], 'Login otomatis melalui cookie Ingat Saya', (int)$user['id'], $user['username']);
+        } catch (\Throwable $e) {
+            error_log('[RememberToken Verify Error] ' . $e->getMessage());
+        }
+    }
+
+    private static function clearRememberToken(): void
+    {
+        $cookieVal = $_COOKIE[self::REMEMBER_COOKIE] ?? '';
+        if ($cookieVal !== '' && str_contains($cookieVal, ':')) {
+            [$selector] = explode(':', $cookieVal, 2);
+            try {
+                $pdo = Database::getConnection();
+                $stmt = $pdo->prepare("DELETE FROM remember_tokens WHERE selector = :selector");
+                $stmt->execute([':selector' => $selector]);
+            } catch (\Throwable $e) {
+                // ignore
+            }
+        }
+        self::expireRememberCookie();
+    }
+
+    private static function expireRememberCookie(): void
+    {
+        if (!headers_sent()) {
+            setcookie(self::REMEMBER_COOKIE, '', [
+                'expires' => time() - 3600,
+                'path' => '/',
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
+        unset($_COOKIE[self::REMEMBER_COOKIE]);
+    }
+
     public static function logout(): void
     {
         self::initSession();
+        self::clearRememberToken();
         $_SESSION = [];
         if (ini_get("session.use_cookies")) {
             $params = session_get_cookie_params();

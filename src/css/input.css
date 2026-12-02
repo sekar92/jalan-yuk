@@ -335,6 +335,13 @@ body:has(.master-map-page) .site-footer {
   border: none;
 }
 
+/* Star Rating Picker (flex-row-reverse sibling cascade) */
+.star-rating-picker label:hover,
+.star-rating-picker label:hover ~ label,
+.star-rating-picker input:checked ~ label {
+  color: #f59e0b !important;
+}
+
 /* Spinner Icon */
 .icon-spin {
   animation: spin 1s linear infinite;

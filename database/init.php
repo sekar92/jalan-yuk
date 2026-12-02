@@ -41,10 +41,12 @@ try {
         echo "Executing database/schema.sql on `{$dbname}`...\n";
         $schema = file_get_contents(__DIR__ . '/schema.sql');
         $pdo->exec($schema);
+        echo "Applying v2.0 incremental upgrades (if needed)...\n";
+        Database::ensureUpgrades($pdo, 'mysql');
         echo "Executing database/seeds.sql on `{$dbname}`...\n";
         $seeds = file_get_contents(__DIR__ . '/seeds.sql');
         $pdo->exec($seeds);
-        echo "MySQL setup complete on database `{$dbname}`!\n";
+        echo "MySQL setup & v2.0 upgrade complete on database `{$dbname}`!\n";
     } else {
         echo "SQLite auto-setup executed successfully!\n";
     }

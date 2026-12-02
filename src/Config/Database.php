@@ -95,8 +95,9 @@ class Database
         self::$driver = 'sqlite';
         self::$instance = $pdo;
 
-        // Auto-initialize schema for sqlite if empty
+        // Auto-initialize schema for sqlite if empty, and apply v2.0 upgrades
         self::ensureSchema($pdo, 'sqlite');
+        self::ensureUpgrades($pdo, 'sqlite');
 
         return self::$instance;
     }
@@ -211,6 +212,177 @@ class Database
                 (3, 3, 'TikTok', 'https://www.tiktok.com/@explorejogja/video/7123456789'),
                 (4, 5, 'YouTube', 'https://www.youtube.com/watch?v=aqz-KE-bpKQ');
             ");
+        }
+    }
+
+    /**
+     * Idempotent v2.0 schema upgrade for both MySQL and SQLite databases.
+     * Safely adds new columns and tables without affecting existing production data.
+     */
+    public static function ensureUpgrades(PDO $pdo, string $driver): void
+    {
+        $userCols = [
+            'full_name'        => $driver === 'mysql' ? 'VARCHAR(120) NULL' : 'VARCHAR(120)',
+            'bio'              => 'TEXT NULL',
+            'avatar_path'      => $driver === 'mysql' ? 'VARCHAR(255) NULL' : 'VARCHAR(255)',
+            'social_instagram' => $driver === 'mysql' ? 'VARCHAR(255) NULL' : 'VARCHAR(255)',
+            'social_tiktok'    => $driver === 'mysql' ? 'VARCHAR(255) NULL' : 'VARCHAR(255)',
+            'social_youtube'   => $driver === 'mysql' ? 'VARCHAR(255) NULL' : 'VARCHAR(255)',
+            'social_twitter'   => $driver === 'mysql' ? 'VARCHAR(255) NULL' : 'VARCHAR(255)',
+            'social_website'   => $driver === 'mysql' ? 'VARCHAR(255) NULL' : 'VARCHAR(255)',
+        ];
+
+        $locationCols = [
+            'google_rating'        => $driver === 'mysql' ? 'DECIMAL(2,1) NULL' : 'REAL',
+            'google_reviews_count' => $driver === 'mysql' ? 'INT NULL' : 'INTEGER',
+            'thumbnail_url'        => $driver === 'mysql' ? 'VARCHAR(500) NULL' : 'VARCHAR(500)',
+        ];
+
+        self::addMissingColumns($pdo, $driver, 'users', $userCols);
+        self::addMissingColumns($pdo, $driver, 'locations', $locationCols);
+
+        if ($driver === 'sqlite') {
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS location_reviews (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    location_id INTEGER NOT NULL,
+                    user_id INTEGER NOT NULL,
+                    rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+                    comment TEXT NOT NULL,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE(location_id, user_id),
+                    FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                );
+
+                CREATE TABLE IF NOT EXISTS location_likes (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    location_id INTEGER NOT NULL,
+                    user_id INTEGER NOT NULL,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE(location_id, user_id),
+                    FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                );
+
+                CREATE TABLE IF NOT EXISTS remember_tokens (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    selector VARCHAR(32) NOT NULL UNIQUE,
+                    validator_hash VARCHAR(64) NOT NULL,
+                    expires_at DATETIME NOT NULL,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                );
+
+                CREATE TABLE IF NOT EXISTS password_resets (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    email VARCHAR(100) NOT NULL,
+                    token_hash VARCHAR(64) NOT NULL,
+                    expires_at DATETIME NOT NULL,
+                    used_at DATETIME NULL,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                );
+
+                CREATE TABLE IF NOT EXISTS activity_logs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NULL,
+                    username VARCHAR(80) NULL,
+                    action VARCHAR(80) NOT NULL,
+                    target_type VARCHAR(50) NULL,
+                    target_id INTEGER NULL,
+                    description TEXT NULL,
+                    ip_address VARCHAR(45) NULL,
+                    user_agent VARCHAR(255) NULL,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+                );
+            ");
+        } else {
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS `location_reviews` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `location_id` INT NOT NULL,
+                    `user_id` INT NOT NULL,
+                    `rating` TINYINT NOT NULL,
+                    `comment` TEXT NOT NULL,
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    UNIQUE KEY `uniq_review_user_loc` (`location_id`, `user_id`),
+                    FOREIGN KEY (`location_id`) REFERENCES `locations`(`id`) ON DELETE CASCADE,
+                    FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+                CREATE TABLE IF NOT EXISTS `location_likes` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `location_id` INT NOT NULL,
+                    `user_id` INT NOT NULL,
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY `uniq_like_user_loc` (`location_id`, `user_id`),
+                    FOREIGN KEY (`location_id`) REFERENCES `locations`(`id`) ON DELETE CASCADE,
+                    FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+                CREATE TABLE IF NOT EXISTS `remember_tokens` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `user_id` INT NOT NULL,
+                    `selector` VARCHAR(32) NOT NULL UNIQUE,
+                    `validator_hash` VARCHAR(64) NOT NULL,
+                    `expires_at` DATETIME NOT NULL,
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+                CREATE TABLE IF NOT EXISTS `password_resets` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `email` VARCHAR(100) NOT NULL,
+                    `token_hash` VARCHAR(64) NOT NULL,
+                    `expires_at` DATETIME NOT NULL,
+                    `used_at` DATETIME NULL,
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX `idx_reset_email` (`email`),
+                    INDEX `idx_reset_token` (`token_hash`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+                CREATE TABLE IF NOT EXISTS `activity_logs` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `user_id` INT NULL,
+                    `username` VARCHAR(80) NULL,
+                    `action` VARCHAR(80) NOT NULL,
+                    `target_type` VARCHAR(50) NULL,
+                    `target_id` INT NULL,
+                    `description` TEXT NULL,
+                    `ip_address` VARCHAR(45) NULL,
+                    `user_agent` VARCHAR(255) NULL,
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX `idx_log_action` (`action`),
+                    INDEX `idx_log_created` (`created_at`),
+                    FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            ");
+        }
+    }
+
+    private static function addMissingColumns(PDO $pdo, string $driver, string $table, array $columns): void
+    {
+        $existing = [];
+        if ($driver === 'sqlite') {
+            $stmt = $pdo->query("PRAGMA table_info({$table})");
+            foreach ($stmt->fetchAll() as $col) {
+                $existing[] = strtolower($col['name']);
+            }
+        } else {
+            $stmt = $pdo->query("SHOW COLUMNS FROM `{$table}`");
+            foreach ($stmt->fetchAll() as $col) {
+                $existing[] = strtolower($col['Field']);
+            }
+        }
+
+        foreach ($columns as $name => $definition) {
+            if (!in_array(strtolower($name), $existing, true)) {
+                $pdo->exec("ALTER TABLE `{$table}` ADD COLUMN `{$name}` {$definition}");
+            }
         }
     }
 }

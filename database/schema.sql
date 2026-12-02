@@ -1,6 +1,5 @@
 -- ============================================================
--- Database Schema for "Jalan Yuk!"
--- Specification matching PRD v1.0
+-- Database Schema for "Jalan Yuk!" v2.0.0
 -- (Uses active database selected by connection / .env)
 -- ============================================================
 
@@ -11,6 +10,14 @@ CREATE TABLE IF NOT EXISTS `users` (
     `email` VARCHAR(100) NOT NULL UNIQUE,
     `password_hash` VARCHAR(255) NOT NULL,
     `role` ENUM('Admin', 'Moderator', 'Contributor') DEFAULT 'Contributor',
+    `full_name` VARCHAR(120) NULL,
+    `bio` TEXT NULL,
+    `avatar_path` VARCHAR(255) NULL,
+    `social_instagram` VARCHAR(255) NULL,
+    `social_tiktok` VARCHAR(255) NULL,
+    `social_youtube` VARCHAR(255) NULL,
+    `social_twitter` VARCHAR(255) NULL,
+    `social_website` VARCHAR(255) NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -34,6 +41,9 @@ CREATE TABLE IF NOT EXISTS `locations` (
     `maps_url` VARCHAR(500) NOT NULL,
     `latitude` DECIMAL(10, 8),
     `longitude` DECIMAL(11, 8),
+    `google_rating` DECIMAL(2, 1) NULL,
+    `google_reviews_count` INT NULL,
+    `thumbnail_url` VARCHAR(500) NULL,
     `visit_status` ENUM('Wishlist', 'Visited', 'Favorite') DEFAULT 'Wishlist',
     `approval_status` ENUM('Pending', 'Published', 'Rejected') DEFAULT 'Pending',
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -52,4 +62,69 @@ CREATE TABLE IF NOT EXISTS `location_media` (
     `file_path` VARCHAR(255),
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (`location_id`) REFERENCES `locations`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 5. Tabel location_reviews (Skor Bintang & Komentar Pengguna)
+CREATE TABLE IF NOT EXISTS `location_reviews` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `location_id` INT NOT NULL,
+    `user_id` INT NOT NULL,
+    `rating` TINYINT NOT NULL,
+    `comment` TEXT NOT NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY `uniq_review_user_loc` (`location_id`, `user_id`),
+    FOREIGN KEY (`location_id`) REFERENCES `locations`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 6. Tabel location_likes (Love / Suka per Tempat)
+CREATE TABLE IF NOT EXISTS `location_likes` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `location_id` INT NOT NULL,
+    `user_id` INT NOT NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY `uniq_like_user_loc` (`location_id`, `user_id`),
+    FOREIGN KEY (`location_id`) REFERENCES `locations`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 7. Tabel remember_tokens (Ingat Saya)
+CREATE TABLE IF NOT EXISTS `remember_tokens` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `user_id` INT NOT NULL,
+    `selector` VARCHAR(32) NOT NULL UNIQUE,
+    `validator_hash` VARCHAR(64) NOT NULL,
+    `expires_at` DATETIME NOT NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 8. Tabel password_resets (Lupa Password via Email)
+CREATE TABLE IF NOT EXISTS `password_resets` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `email` VARCHAR(100) NOT NULL,
+    `token_hash` VARCHAR(64) NOT NULL,
+    `expires_at` DATETIME NOT NULL,
+    `used_at` DATETIME NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_reset_email` (`email`),
+    INDEX `idx_reset_token` (`token_hash`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 9. Tabel activity_logs (Log Sistem untuk Super Admin)
+CREATE TABLE IF NOT EXISTS `activity_logs` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `user_id` INT NULL,
+    `username` VARCHAR(80) NULL,
+    `action` VARCHAR(80) NOT NULL,
+    `target_type` VARCHAR(50) NULL,
+    `target_id` INT NULL,
+    `description` TEXT NULL,
+    `ip_address` VARCHAR(45) NULL,
+    `user_agent` VARCHAR(255) NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_log_action` (`action`),
+    INDEX `idx_log_created` (`created_at`),
+    FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

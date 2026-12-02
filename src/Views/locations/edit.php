@@ -46,6 +46,9 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                         <input type="text" inputmode="decimal" name="longitude" id="longitude" class="form-control" value="<?= htmlspecialchars($location['longitude'] ?? '') ?>" placeholder="106.8456">
                     </div>
                 </div>
+                <input type="hidden" name="google_rating" id="google_rating" value="<?= htmlspecialchars($location['google_rating'] ?? '') ?>">
+                <input type="hidden" name="google_reviews_count" id="google_reviews_count" value="<?= htmlspecialchars($location['google_reviews_count'] ?? '') ?>">
+                <input type="hidden" name="thumbnail_url" id="social_thumbnail_url" value="<?= htmlspecialchars($location['thumbnail_url'] ?? '') ?>">
             </fieldset>
 
             <!-- 2. Detail Informasi Tempat -->
@@ -123,8 +126,10 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                 <?php endif; ?>
 
                 <div>
-                    <label for="new_media_url" class="form-label">Tambah Tautan Media Baru</label>
-                    <input type="url" name="new_media_url" id="new_media_url" class="form-control" placeholder="https://www.tiktok.com/@... atau https://youtu.be/...">
+                    <label for="new_media_url" class="form-label">Tambah Tautan Media Baru (TikTok, Instagram, YouTube)</label>
+                    <input type="url" name="new_media_url" id="new_media_url" class="form-control social-media-url-input" placeholder="https://www.tiktok.com/@... atau https://youtu.be/...">
+                    <div id="social-thumb-preview" class="mt-2"></div>
+                    <small class="form-hint">Thumbnail akan otomatis diambil dari link sosmed jika tempat ini belum memiliki foto sampul.</small>
                 </div>
 
                 <div>

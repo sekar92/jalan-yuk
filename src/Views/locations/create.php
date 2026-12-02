@@ -45,6 +45,9 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                         <input type="text" inputmode="decimal" name="longitude" id="longitude" class="form-control" placeholder="106.8456">
                     </div>
                 </div>
+                <input type="hidden" name="google_rating" id="google_rating" value="">
+                <input type="hidden" name="google_reviews_count" id="google_reviews_count" value="">
+                <input type="hidden" name="thumbnail_url" id="social_thumbnail_url" value="">
             </fieldset>
 
             <!-- 2. Detail Informasi Tempat -->
@@ -97,13 +100,14 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                     <label class="form-label">Link Media Sosial Terkait (TikTok, Instagram, YouTube)</label>
                     <div id="media-inputs-container" class="space-y-2">
                         <div class="media-input-row">
-                            <input type="url" name="media_urls[]" class="form-control" placeholder="https://www.tiktok.com/@... atau https://youtu.be/... atau Instagram">
+                            <input type="url" name="media_urls[]" class="form-control social-media-url-input" placeholder="https://www.tiktok.com/@... atau https://youtu.be/... atau Instagram">
                         </div>
                     </div>
+                    <div id="social-thumb-preview" class="mt-2"></div>
                     <button type="button" id="btn-add-media-input" class="mt-2 text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors flex items-center gap-1 cursor-pointer">
                         + Tambah Kolom Link Media Lainnya
                     </button>
-                    <small class="form-hint">Sistem akan secara cerdas mengubah URL menjadi player video atau ulasan tersemat.</small>
+                    <small class="form-hint">Thumbnail akan diambil otomatis dari link YouTube, TikTok, atau Instagram sehingga Anda tidak wajib mengunggah foto manual.</small>
                 </div>
 
                 <div>

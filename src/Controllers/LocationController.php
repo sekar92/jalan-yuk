@@ -5,21 +5,17 @@ namespace App\Controllers;
 use App\Helpers\Auth;
 use App\Helpers\MapsHelper;
 use App\Helpers\MediaHelper;
+use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Models\Location;
+use App\Models\LocationLike;
 use App\Models\LocationMedia;
+use App\Models\LocationReview;
 
 class LocationController
 {
     public function show(int $id): void
     {
-        if (empty($_POST) && empty($_FILES) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
-            $maxPost = ini_get('post_max_size') ?: '8M';
-            Auth::setFlash('danger', "Ukuran foto yang diunggah terlalu besar melebihi batas server ({$maxPost}). Silakan pilih foto dengan ukuran lebih kecil.");
-            header('Location: /locations/' . $id . '/edit');
-            exit;
-        }
-
         $location = Location::findWithDetails($id);
         if (!$location) {
             http_response_code(404);
@@ -27,7 +23,6 @@ class LocationController
             return;
         }
 
-        // Check if unapproved and user is not admin/moderator and not author
         if ($location['approval_status'] !== 'Published') {
             if (!Auth::check() || (!Auth::isAdmin() && !Auth::isModerator() && (int)$location['user_id'] !== Auth::id())) {
                 http_response_code(403);
@@ -35,6 +30,15 @@ class LocationController
                 return;
             }
         }
+
+        $reviews = LocationReview::getByLocation($id);
+        $myReview = Auth::check() ? LocationReview::getUserReview($id, Auth::id()) : null;
+        $likeCount = (int)($location['like_count'] ?? LocationLike::countByLocation($id));
+        $isLiked = LocationLike::isLikedByUser($id, Auth::id());
+
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost:8000';
+        $shareUrl = "{$scheme}://{$host}/locations/{$id}";
 
         require_once dirname(__DIR__) . '/Views/locations/show.php';
     }
@@ -70,6 +74,9 @@ class LocationController
         $mapsUrl = MapsHelper::normalizeUrl($_POST['maps_url'] ?? '');
         $latitude = (isset($_POST['latitude']) && trim((string)$_POST['latitude']) !== '') ? (float)str_replace(',', '.', trim((string)$_POST['latitude'])) : null;
         $longitude = (isset($_POST['longitude']) && trim((string)$_POST['longitude']) !== '') ? (float)str_replace(',', '.', trim((string)$_POST['longitude'])) : null;
+        $googleRating = (isset($_POST['google_rating']) && trim((string)$_POST['google_rating']) !== '') ? round((float)str_replace(',', '.', trim((string)$_POST['google_rating'])), 1) : null;
+        $googleReviewsCount = (isset($_POST['google_reviews_count']) && trim((string)$_POST['google_reviews_count']) !== '') ? (int)$_POST['google_reviews_count'] : null;
+        $thumbnailUrl = trim($_POST['thumbnail_url'] ?? '') ?: null;
         $visitStatus = $_POST['visit_status'] ?? 'Wishlist';
         $description = trim($_POST['description'] ?? '');
         $personalNotes = trim($_POST['personal_notes'] ?? '');
@@ -80,16 +87,38 @@ class LocationController
             exit;
         }
 
-        // Auto extract coordinates if empty
-        if ($latitude === null || $longitude === null) {
+        // Auto extract coordinates and Google Maps rating if missing
+        if ($latitude === null || $longitude === null || $googleRating === null) {
             $extracted = MapsHelper::extractCoordinates($mapsUrl);
-            if ($extracted['latitude'] !== null && $extracted['longitude'] !== null) {
+            if ($latitude === null && $extracted['latitude'] !== null) {
                 $latitude = $extracted['latitude'];
+            }
+            if ($longitude === null && $extracted['longitude'] !== null) {
                 $longitude = $extracted['longitude'];
+            }
+            if ($googleRating === null && !empty($extracted['google_rating'])) {
+                $googleRating = $extracted['google_rating'];
+            }
+            if ($googleReviewsCount === null && !empty($extracted['google_reviews_count'])) {
+                $googleReviewsCount = $extracted['google_reviews_count'];
             }
         }
 
-        // Approval status: Contributor => Pending; Moderator/Admin => Published
+        // Auto-fetch thumbnail from first social media link if no manual thumbnail URL or file upload
+        $hasFileUpload = isset($_FILES['image_file']) && ($_FILES['image_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+        if ($thumbnailUrl === null && !$hasFileUpload && !empty($_POST['media_urls']) && is_array($_POST['media_urls'])) {
+            foreach ($_POST['media_urls'] as $mUrl) {
+                $mUrl = trim((string)$mUrl);
+                if ($mUrl !== '') {
+                    $fetched = MediaHelper::fetchSocialThumbnail($mUrl);
+                    if ($fetched !== null) {
+                        $thumbnailUrl = $fetched;
+                        break;
+                    }
+                }
+            }
+        }
+
         $approvalStatus = (Auth::isAdmin() || Auth::isModerator()) ? 'Published' : 'Pending';
 
         $locationId = Location::create([
@@ -101,15 +130,19 @@ class LocationController
             'maps_url' => $mapsUrl,
             'latitude' => $latitude,
             'longitude' => $longitude,
+            'google_rating' => $googleRating,
+            'google_reviews_count' => $googleReviewsCount,
+            'thumbnail_url' => $thumbnailUrl,
             'visit_status' => in_array($visitStatus, ['Wishlist', 'Visited', 'Favorite']) ? $visitStatus : 'Wishlist',
             'approval_status' => $approvalStatus,
         ]);
 
-        // Process media URLs
+        ActivityLog::record('LOCATION_CREATE', 'location', $locationId, "Menambahkan tempat baru: {$title} ({$approvalStatus})");
+
         if (!empty($_POST['media_urls']) && is_array($_POST['media_urls'])) {
             foreach ($_POST['media_urls'] as $mUrl) {
-                $mUrl = trim($mUrl);
-                if (!empty($mUrl)) {
+                $mUrl = trim((string)$mUrl);
+                if ($mUrl !== '') {
                     $mediaType = MediaHelper::detectMediaType($mUrl);
                     LocationMedia::create([
                         'location_id' => $locationId,
@@ -121,9 +154,8 @@ class LocationController
             }
         }
 
-        // Process file upload (image)
         $uploadError = null;
-        if (isset($_FILES['image_file']) && ($_FILES['image_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        if ($hasFileUpload) {
             $uploadError = $this->handleFileUpload($locationId, $_FILES['image_file']);
         }
 
@@ -193,6 +225,9 @@ class LocationController
         $mapsUrl = MapsHelper::normalizeUrl($_POST['maps_url'] ?? '');
         $latitude = (isset($_POST['latitude']) && trim((string)$_POST['latitude']) !== '') ? (float)str_replace(',', '.', trim((string)$_POST['latitude'])) : null;
         $longitude = (isset($_POST['longitude']) && trim((string)$_POST['longitude']) !== '') ? (float)str_replace(',', '.', trim((string)$_POST['longitude'])) : null;
+        $googleRating = (isset($_POST['google_rating']) && trim((string)$_POST['google_rating']) !== '') ? round((float)str_replace(',', '.', trim((string)$_POST['google_rating'])), 1) : ($location['google_rating'] ?? null);
+        $googleReviewsCount = (isset($_POST['google_reviews_count']) && trim((string)$_POST['google_reviews_count']) !== '') ? (int)$_POST['google_reviews_count'] : ($location['google_reviews_count'] ?? null);
+        $thumbnailUrl = isset($_POST['thumbnail_url']) && trim((string)$_POST['thumbnail_url']) !== '' ? trim((string)$_POST['thumbnail_url']) : ($location['thumbnail_url'] ?? null);
         $visitStatus = $_POST['visit_status'] ?? 'Wishlist';
         $description = trim($_POST['description'] ?? '');
         $personalNotes = trim($_POST['personal_notes'] ?? '');
@@ -203,11 +238,28 @@ class LocationController
             exit;
         }
 
-        if ($latitude === null || $longitude === null) {
+        if ($latitude === null || $longitude === null || $googleRating === null) {
             $extracted = MapsHelper::extractCoordinates($mapsUrl);
-            if ($extracted['latitude'] !== null && $extracted['longitude'] !== null) {
+            if ($latitude === null && $extracted['latitude'] !== null) {
                 $latitude = $extracted['latitude'];
+            }
+            if ($longitude === null && $extracted['longitude'] !== null) {
                 $longitude = $extracted['longitude'];
+            }
+            if ($googleRating === null && !empty($extracted['google_rating'])) {
+                $googleRating = $extracted['google_rating'];
+            }
+            if ($googleReviewsCount === null && !empty($extracted['google_reviews_count'])) {
+                $googleReviewsCount = $extracted['google_reviews_count'];
+            }
+        }
+
+        // Auto-fetch thumbnail from new media URL if location has no thumbnail yet
+        $newMediaUrl = trim($_POST['new_media_url'] ?? '');
+        if ($newMediaUrl !== '' && empty($thumbnailUrl) && empty($location['thumbnail_path'])) {
+            $fetched = MediaHelper::fetchSocialThumbnail($newMediaUrl);
+            if ($fetched !== null) {
+                $thumbnailUrl = $fetched;
             }
         }
 
@@ -219,29 +271,29 @@ class LocationController
             'maps_url' => $mapsUrl,
             'latitude' => $latitude,
             'longitude' => $longitude,
+            'google_rating' => $googleRating,
+            'google_reviews_count' => $googleReviewsCount,
+            'thumbnail_url' => $thumbnailUrl,
             'visit_status' => in_array($visitStatus, ['Wishlist', 'Visited', 'Favorite']) ? $visitStatus : 'Wishlist',
         ];
 
-        // Moderator or Admin can also update approval status directly from edit form if provided
         if ((Auth::isAdmin() || Auth::isModerator()) && !empty($_POST['approval_status'])) {
             $dataToUpdate['approval_status'] = $_POST['approval_status'];
         }
 
         Location::update($id, $dataToUpdate);
+        ActivityLog::record('LOCATION_UPDATE', 'location', $id, "Memperbarui data tempat: {$title}");
 
-        // Add additional media if supplied
-        if (!empty($_POST['new_media_url'])) {
-            $newUrl = trim($_POST['new_media_url']);
-            $mediaType = MediaHelper::detectMediaType($newUrl);
+        if ($newMediaUrl !== '') {
+            $mediaType = MediaHelper::detectMediaType($newMediaUrl);
             LocationMedia::create([
                 'location_id' => $id,
                 'media_type' => $mediaType,
-                'media_url' => $newUrl,
+                'media_url' => $newMediaUrl,
                 'file_path' => null,
             ]);
         }
 
-        // Add file upload if provided
         if (isset($_FILES['image_file']) && ($_FILES['image_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
             $uploadError = $this->handleFileUpload($id, $_FILES['image_file']);
             if ($uploadError !== null) {
@@ -270,8 +322,10 @@ class LocationController
             return;
         }
 
+        $title = $location['title'];
         LocationMedia::deleteByLocation($id);
         Location::delete($id);
+        ActivityLog::record('LOCATION_DELETE', 'location', $id, "Menghapus tempat: {$title}");
 
         Auth::setFlash('success', 'Lokasi berhasil dihapus.');
         header('Location: /');
@@ -295,6 +349,117 @@ class LocationController
         LocationMedia::delete($mediaId);
         Auth::setFlash('success', 'Media berhasil dihapus.');
         header('Location: /locations/' . $locationId . '/edit');
+        exit;
+    }
+
+    public function toggleLike(int $id): void
+    {
+        $isAjax = (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest')
+            || str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
+
+        if (!Auth::check()) {
+            if ($isAjax) {
+                http_response_code(401);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['error' => 'Silakan masuk terlebih dahulu untuk memberi Love.']);
+                exit;
+            }
+            Auth::setFlash('warning', 'Silakan masuk terlebih dahulu untuk memberi Love.');
+            header('Location: /login');
+            exit;
+        }
+
+        $location = Location::findWithDetails($id);
+        if (!$location) {
+            if ($isAjax) {
+                http_response_code(404);
+                echo json_encode(['error' => 'Lokasi tidak ditemukan.']);
+                exit;
+            }
+            header('Location: /');
+            exit;
+        }
+
+        $result = LocationLike::toggle($id, Auth::id());
+        ActivityLog::record(
+            $result['liked'] ? 'LOCATION_LIKE' : 'LOCATION_UNLIKE',
+            'location',
+            $id,
+            ($result['liked'] ? 'Memberi Love pada: ' : 'Membatalkan Love pada: ') . $location['title']
+        );
+
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['success' => true, 'liked' => $result['liked'], 'count' => $result['count']]);
+            exit;
+        }
+
+        header('Location: /locations/' . $id);
+        exit;
+    }
+
+    public function storeReview(int $id): void
+    {
+        if (!Auth::check()) {
+            Auth::setFlash('warning', 'Silakan masuk terlebih dahulu untuk memberikan ulasan dan rating.');
+            header('Location: /login');
+            exit;
+        }
+
+        $location = Location::findWithDetails($id);
+        if (!$location) {
+            http_response_code(404);
+            require_once dirname(__DIR__) . '/Views/errors/404.php';
+            return;
+        }
+
+        $rating = (int)($_POST['rating'] ?? 0);
+        $comment = trim($_POST['comment'] ?? '');
+
+        if ($rating < 1 || $rating > 5) {
+            Auth::setFlash('danger', 'Silakan pilih skor bintang antara 1 hingga 5.');
+            header('Location: /locations/' . $id . '#reviews-section');
+            exit;
+        }
+
+        if ($comment === '') {
+            Auth::setFlash('danger', 'Komentar ulasan tidak boleh kosong.');
+            header('Location: /locations/' . $id . '#reviews-section');
+            exit;
+        }
+
+        LocationReview::upsert($id, Auth::id(), $rating, $comment);
+        ActivityLog::record('REVIEW_POST', 'location', $id, "Memberi ulasan {$rating} bintang pada: {$location['title']}");
+
+        Auth::setFlash('success', 'Terima kasih! Ulasan dan skor bintang Anda telah disimpan.');
+        header('Location: /locations/' . $id . '#reviews-section');
+        exit;
+    }
+
+    public function deleteReview(int $reviewId): void
+    {
+        if (!Auth::check()) {
+            header('Location: /login');
+            exit;
+        }
+
+        $review = LocationReview::find($reviewId);
+        if (!$review) {
+            header('Location: /');
+            exit;
+        }
+
+        $locId = (int)$review['location_id'];
+        if ((int)$review['user_id'] !== Auth::id() && !Auth::isAdmin() && !Auth::isModerator()) {
+            http_response_code(403);
+            exit;
+        }
+
+        LocationReview::delete($reviewId);
+        ActivityLog::record('REVIEW_DELETE', 'location', $locId, "Menghapus ulasan #{$reviewId}");
+
+        Auth::setFlash('success', 'Ulasan berhasil dihapus.');
+        header('Location: /locations/' . $locId . '#reviews-section');
         exit;
     }
 

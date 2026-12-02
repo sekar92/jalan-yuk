@@ -15,12 +15,22 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
         <form action="/login" method="POST" class="space-y-4">
             <div>
                 <label for="username_or_email" class="form-label required">Username atau Email</label>
-                <input type="text" name="username_or_email" id="username_or_email" class="form-control" placeholder="Masukkan username atau email" required autofocus>
+                <input type="text" name="username_or_email" id="username_or_email" class="form-control" placeholder="Masukkan username atau email" autocomplete="username" autocorrect="off" autocapitalize="none" required autofocus>
             </div>
 
             <div>
-                <label for="password" class="form-label required">Password</label>
-                <input type="password" name="password" id="password" class="form-control" placeholder="••••••••" required>
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="password" class="form-label required !mb-0">Password</label>
+                    <a href="/forgot-password" class="text-xs font-semibold text-blue-600 hover:underline">Lupa password?</a>
+                </div>
+                <input type="password" name="password" id="password" class="form-control" placeholder="••••••••" autocomplete="current-password" required>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+                <label for="remember" class="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-600 cursor-pointer select-none">
+                    <input type="checkbox" name="remember" id="remember" value="1" class="w-4 h-4 rounded border-slate-300 text-blue-600 accent-blue-600 cursor-pointer">
+                    <span>Ingat saya selama 30 hari</span>
+                </label>
             </div>
 
             <button type="submit" class="btn btn-primary btn-block btn-lg mt-2 shadow-md">Masuk</button>

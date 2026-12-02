@@ -21,25 +21,16 @@ class MapsHelper
             return [
                 'latitude' => null,
                 'longitude' => null,
+                'google_rating' => null,
+                'google_reviews_count' => null,
                 'resolved_url' => '',
                 'error' => 'URL peta tidak boleh kosong.'
             ];
         }
 
-        // 1. Check if coordinates already exist directly in input URL
-        $directCoords = self::parseCoordsFromString($cleanUrl);
-        if ($directCoords) {
-            return [
-                'latitude' => $directCoords['lat'],
-                'longitude' => $directCoords['lng'],
-                'resolved_url' => $cleanUrl,
-                'error' => null
-            ];
-        }
-
         $resolvedUrl = $cleanUrl;
 
-        // 2. If shortlink (maps.app.goo.gl, goo.gl, g.co), expand redirect hops
+        // 1. If shortlink (maps.app.goo.gl, goo.gl, g.co), expand redirect hops
         if (self::isShortlink($cleanUrl)) {
             $expanded = self::expandShortlink($cleanUrl);
             if ($expanded) {
@@ -47,24 +38,23 @@ class MapsHelper
             }
         }
 
-        // 3. Parse coordinates from resolved URL string
-        $coords = self::parseCoordsFromString($resolvedUrl);
-        if ($coords) {
-            return [
-                'latitude' => $coords['lat'],
-                'longitude' => $coords['lng'],
-                'resolved_url' => $resolvedUrl,
-                'error' => null
-            ];
-        }
+        // 2. Check coordinates directly in URL
+        $coords = self::parseCoordsFromString($resolvedUrl) ?? self::parseCoordsFromString($cleanUrl);
 
-        // 4. Mobile Google Maps share links (?g_st=ic, ftid=0x...:0x..., ?q=Place+Name, /maps/place/Name)
-        // often redirect to a URL without @lat,lng. Resolve via lightweight Google Maps Embed payload.
-        $embedCoords = self::resolveViaGoogleEmbed($resolvedUrl);
-        if ($embedCoords) {
+        // 3. Also query lightweight Google Maps Embed payload to resolve coordinates (when missing)
+        //    and extract Google Maps rating & review count whenever available.
+        $embedMeta = self::resolveViaGoogleEmbed($resolvedUrl);
+        $lat = $coords['lat'] ?? ($embedMeta['lat'] ?? null);
+        $lng = $coords['lng'] ?? ($embedMeta['lng'] ?? null);
+        $googleRating = $embedMeta['google_rating'] ?? null;
+        $googleReviewsCount = $embedMeta['google_reviews_count'] ?? null;
+
+        if ($lat !== null && $lng !== null) {
             return [
-                'latitude' => $embedCoords['lat'],
-                'longitude' => $embedCoords['lng'],
+                'latitude' => $lat,
+                'longitude' => $lng,
+                'google_rating' => $googleRating,
+                'google_reviews_count' => $googleReviewsCount,
                 'resolved_url' => $resolvedUrl,
                 'error' => null
             ];
@@ -73,6 +63,8 @@ class MapsHelper
         return [
             'latitude' => null,
             'longitude' => null,
+            'google_rating' => $googleRating,
+            'google_reviews_count' => $googleReviewsCount,
             'resolved_url' => $resolvedUrl,
             'error' => 'Koordinat tidak ditemukan secara otomatis dari URL. Anda dapat memasukkan Latitude dan Longitude secara manual.'
         ];
@@ -266,25 +258,53 @@ class MapsHelper
      */
     public static function parseCoordsFromEmbedHtml(string $html): ?array
     {
+        $lat = null;
+        $lng = null;
+
         // 1. Place entity coordinate pair: [-6.5714529,106.7991772]
         if (preg_match('~\[(-?\d{1,2}\.\d{3,}),(-?\d{1,3}\.\d{3,})\]~', $html, $m)) {
-            $lat = round((float)$m[1], 7);
-            $lng = round((float)$m[2], 7);
-            if (self::isValidLatLng($lat, $lng)) {
-                return ['lat' => $lat, 'lng' => $lng];
+            $candLat = round((float)$m[1], 7);
+            $candLng = round((float)$m[2], 7);
+            if (self::isValidLatLng($candLat, $candLng)) {
+                $lat = $candLat;
+                $lng = $candLng;
             }
         }
 
         // 2. Camera target block: [[[3963.604,106.7991772,-6.5714529],[0,0,0] -> [altitude, lng, lat]
-        if (preg_match('~\[\[\[\d+(?:\.\d+)?,(-?\d{1,3}\.\d{3,}),(-?\d{1,2}\.\d{3,})\],\[0,0,0\]~', $html, $m)) {
-            $lat = round((float)$m[2], 7);
-            $lng = round((float)$m[1], 7);
-            if (self::isValidLatLng($lat, $lng)) {
-                return ['lat' => $lat, 'lng' => $lng];
+        if ($lat === null && preg_match('~\[\[\[\d+(?:\.\d+)?,(-?\d{1,3}\.\d{3,}),(-?\d{1,2}\.\d{3,})\],\[0,0,0\]~', $html, $m)) {
+            $candLat = round((float)$m[2], 7);
+            $candLng = round((float)$m[1], 7);
+            if (self::isValidLatLng($candLat, $candLng)) {
+                $lat = $candLat;
+                $lng = $candLng;
             }
         }
 
-        return null;
+        if ($lat === null || $lng === null) {
+            return null;
+        }
+
+        // Extract Google Maps star rating and reviews count: e.g. ],4.300000190734863,"80 reviews"
+        $googleRating = null;
+        $googleReviewsCount = null;
+        if (preg_match('~\],(\d(?:\.\d+)?),"([0-9,.]+)\s*(?:reviews?|ulasan)"~i', $html, $rm)) {
+            $rVal = round((float)$rm[1], 1);
+            if ($rVal >= 1.0 && $rVal <= 5.0) {
+                $googleRating = $rVal;
+            }
+            $digits = preg_replace('/[^0-9]/', '', $rm[2]);
+            if ($digits !== '') {
+                $googleReviewsCount = (int)$digits;
+            }
+        }
+
+        return [
+            'lat' => $lat,
+            'lng' => $lng,
+            'google_rating' => $googleRating,
+            'google_reviews_count' => $googleReviewsCount,
+        ];
     }
 
     public static function parseCoordsFromString(string $str): ?array

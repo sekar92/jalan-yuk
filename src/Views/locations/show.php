@@ -1,17 +1,32 @@
 <?php
 use App\Helpers\Auth;
 use App\Helpers\MediaHelper;
+use App\Models\Location;
 
 $pageTitle = htmlspecialchars($location['title']) . ' - Jalan Yuk!';
 require_once dirname(__DIR__) . '/layouts/header.php';
 require_once dirname(__DIR__) . '/layouts/navbar.php';
+
+$curatorDisplayName = !empty($location['author_full_name']) ? $location['author_full_name'] : $location['author_name'];
+$thumbSrc = Location::resolveThumbnailSrc($location);
+$avgRating = (float)($location['avg_rating'] ?? 0);
+$reviewCount = (int)($location['review_count'] ?? count($reviews));
+
+$encodedUrl = urlencode($shareUrl);
+$shareText = $location['title'] . ' - Rekomendasi tempat seru di Jalan Yuk!';
+$encodedText = urlencode($shareText);
+$encodedExcerpt = urlencode(mb_strimwidth($location['description'] ?: $shareText, 0, 180, '...'));
+$embedSnippet = '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:16px;font-family:system-ui,sans-serif;max-width:480px;"><strong style="font-size:16px;color:#0f172a;">' . htmlspecialchars($location['title'], ENT_QUOTES, 'UTF-8') . '</strong><p style="margin:6px 0 12px;font-size:13px;color:#475569;">' . htmlspecialchars(mb_strimwidth($location['description'] ?: 'Lihat detail lokasi & peta di Jalan Yuk!', 0, 140, '...'), ENT_QUOTES, 'UTF-8') . '</p><a href="' . htmlspecialchars($shareUrl, ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener" style="display:inline-block;background:#2563eb;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600;">Lihat di Jalan Yuk! &rarr;</a></div>';
 ?>
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
-    <div class="mb-5">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
         <a href="/" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
             Kembali ke Jelajah
+        </a>
+        <a href="/categories/<?= htmlspecialchars($location['category_slug']) ?>" class="text-xs font-semibold text-blue-600 hover:underline">
+            Lihat Peringkat <?= htmlspecialchars($location['category_name']) ?> &rarr;
         </a>
     </div>
 
@@ -28,30 +43,96 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
     <?php endif; ?>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <!-- Main Column: Info, Tips, Media -->
+        <!-- Main Column: Header, Ratings, Tips, Description, Media, Share, Reviews -->
         <div class="lg:col-span-2 space-y-6">
             <!-- Header Card -->
-            <header class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
-                <div class="flex flex-wrap items-center gap-2 mb-3">
-                    <span class="badge badge-category"><?= htmlspecialchars($location['category_name']) ?></span>
-                    <span class="badge badge-status-<?= strtolower($location['visit_status']) ?>">
-                        <?= $location['visit_status'] === 'Favorite' ? '⭐ Rekomendasi Favorite' : ($location['visit_status'] === 'Visited' ? '✅ Pernah Dikunjungi' : '📌 Ingin Dikunjungi') ?>
-                    </span>
-                    <?php if (Auth::isModerator() || Auth::isAdmin()): ?>
-                        <span class="badge badge-approval-<?= strtolower($location['approval_status']) ?>">
-                            Kurasi: <?= htmlspecialchars($location['approval_status']) ?>
-                        </span>
-                    <?php endif; ?>
-                </div>
+            <header class="bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-sm">
+                <?php if ($thumbSrc): ?>
+                    <div class="w-full h-56 sm:h-72 bg-slate-100 overflow-hidden">
+                        <img src="<?= htmlspecialchars($thumbSrc) ?>" alt="<?= htmlspecialchars($location['title']) ?>" class="w-full h-full object-cover">
+                    </div>
+                <?php endif; ?>
 
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight mb-2">
-                    <?= htmlspecialchars($location['title']) ?>
-                </h1>
+                <div class="p-6 sm:p-8 space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <a href="/categories/<?= htmlspecialchars($location['category_slug']) ?>" class="badge badge-category hover:opacity-90"><?= htmlspecialchars($location['category_name']) ?></a>
+                            <span class="badge badge-status-<?= strtolower($location['visit_status']) ?>">
+                                <?= $location['visit_status'] === 'Favorite' ? '⭐ Rekomendasi Favorite' : ($location['visit_status'] === 'Visited' ? '✅ Pernah Dikunjungi' : '📌 Ingin Dikunjungi') ?>
+                            </span>
+                            <?php if (Auth::isModerator() || Auth::isAdmin()): ?>
+                                <span class="badge badge-approval-<?= strtolower($location['approval_status']) ?>">
+                                    Kurasi: <?= htmlspecialchars($location['approval_status']) ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
 
-                <div class="text-xs text-slate-500 flex items-center gap-2">
-                    <span>Dikurasi oleh <strong class="text-slate-700"><?= htmlspecialchars($location['author_name']) ?></strong></span>
-                    <span>&bull;</span>
-                    <span><?= date('d M Y', strtotime($location['created_at'])) ?></span>
+                        <!-- Interactive Love Button -->
+                        <form action="/locations/<?= $location['id'] ?>/like" method="POST" class="inline-block" id="like-location-form">
+                            <button type="submit" id="btn-like-location" data-location-id="<?= $location['id'] ?>" data-liked="<?= $isLiked ? '1' : '0' ?>"
+                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-bold border transition-all cursor-pointer <?= $isLiked ? 'bg-rose-50 text-rose-600 border-rose-200 shadow-xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200' ?>">
+                                <span id="like-heart-icon"><?= $isLiked ? '❤️' : '🤍' ?></span>
+                                <span id="like-count-value"><?= $likeCount ?></span>
+                                <span>Love</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                        <?= htmlspecialchars($location['title']) ?>
+                    </h1>
+
+                    <!-- Dual Ratings Summary (Google Maps + JalanYuk Community) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/70 flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Rating Komunitas JalanYuk</div>
+                                <div class="flex items-baseline gap-1.5 mt-0.5">
+                                    <span class="text-xl font-black text-amber-600">⭐ <?= number_format($avgRating, 1) ?></span>
+                                    <span class="text-xs text-slate-600">/ 5.0 (<?= $reviewCount ?> ulasan)</span>
+                                </div>
+                            </div>
+                            <a href="#reviews-section" class="text-xs font-bold text-amber-700 hover:underline shrink-0">Beri Skor &darr;</a>
+                        </div>
+
+                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Rating Google Maps</div>
+                                <?php if (!empty($location['google_rating'])): ?>
+                                    <div class="flex items-baseline gap-1.5 mt-0.5">
+                                        <span class="text-xl font-black text-slate-900">⭐ <?= number_format((float)$location['google_rating'], 1) ?></span>
+                                        <?php if (!empty($location['google_reviews_count'])): ?>
+                                            <span class="text-xs text-slate-500">(<?= number_format((int)$location['google_reviews_count']) ?> ulasan)</span>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php else: ?>
+                                    <div class="text-xs text-slate-400 mt-1">Belum tersedia dari tautan Maps</div>
+                                <?php endif; ?>
+                            </div>
+                            <a href="<?= htmlspecialchars($location['maps_url']) ?>" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-blue-600 hover:underline shrink-0">Maps &nearr;</a>
+                        </div>
+                    </div>
+
+                    <!-- Curator Profile Strip -->
+                    <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <a href="/u/<?= urlencode($location['author_name']) ?>" class="flex items-center gap-3 group">
+                            <?php if (!empty($location['author_avatar'])): ?>
+                                <img src="/uploads/avatars/<?= htmlspecialchars($location['author_avatar']) ?>" alt="<?= htmlspecialchars($curatorDisplayName) ?>" class="w-11 h-11 rounded-full object-cover border-2 border-blue-100 shadow-xs">
+                            <?php else: ?>
+                                <span class="w-11 h-11 rounded-full bg-blue-600 text-white font-bold text-base flex items-center justify-center shadow-xs">
+                                    <?= strtoupper(substr($location['author_name'], 0, 1)) ?>
+                                </span>
+                            <?php endif; ?>
+                            <div>
+                                <div class="text-[11px] text-slate-500">Dikurasi oleh</div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors"><?= htmlspecialchars($curatorDisplayName) ?></span>
+                                    <span class="role-pill role-<?= strtolower($location['author_role'] ?? 'contributor') ?>"><?= htmlspecialchars($location['author_role'] ?? 'Contributor') ?></span>
+                                </div>
+                            </div>
+                        </a>
+                        <span class="text-xs text-slate-400">Ditambahkan <?= date('d M Y', strtotime($location['created_at'])) ?></span>
+                    </div>
                 </div>
             </header>
 
@@ -106,6 +187,126 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                     </div>
                 <?php endif; ?>
             </section>
+
+            <!-- Share Link & Blog Embed Section -->
+            <section class="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-4">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Bagikan Tempat Ini</h2>
+                        <p class="text-xs text-slate-500">Bagikan lewat tautan, media sosial, atau sematkan ke Blogspot & WordPress.</p>
+                    </div>
+                    <button type="button" id="btn-native-share" data-title="<?= htmlspecialchars($location['title']) ?>" data-url="<?= htmlspecialchars($shareUrl) ?>" class="hidden btn btn-primary btn-xs">
+                        Bagikan via HP
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-outline btn-sm btn-copy-text" data-copy="<?= htmlspecialchars($shareUrl) ?>" data-label="Salin Link">
+                        🔗 Salin Link
+                    </button>
+                    <a href="https://wa.me/?text=<?= urlencode($shareText . ' ' . $shareUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm bg-emerald-500 text-white hover:bg-emerald-600">
+                        WhatsApp
+                    </a>
+                    <a href="https://twitter.com/intent/tweet?text=<?= $encodedText ?>&url=<?= $encodedUrl ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm bg-slate-900 text-white hover:bg-slate-800">
+                        X / Twitter
+                    </a>
+                    <a href="https://www.facebook.com/sharer/sharer.php?u=<?= $encodedUrl ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm bg-blue-700 text-white hover:bg-blue-800">
+                        Facebook
+                    </a>
+                    <a href="https://t.me/share/url?url=<?= $encodedUrl ?>&text=<?= $encodedText ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm bg-sky-500 text-white hover:bg-sky-600">
+                        Telegram
+                    </a>
+                    <a href="https://www.blogger.com/blog-this.g?u=<?= $encodedUrl ?>&n=<?= urlencode($location['title']) ?>&t=<?= $encodedExcerpt ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm bg-orange-500 text-white hover:bg-orange-600">
+                        Blogspot
+                    </a>
+                    <a href="https://wordpress.com/press-this.php?u=<?= $encodedUrl ?>&t=<?= urlencode($location['title']) ?>&s=<?= $encodedExcerpt ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm bg-cyan-700 text-white hover:bg-cyan-800">
+                        WordPress
+                    </a>
+                    <button type="button" class="btn btn-outline btn-sm btn-copy-text" data-copy="<?= htmlspecialchars($embedSnippet, ENT_QUOTES, 'UTF-8') ?>" data-label="Salin Embed Blog">
+                        &lt;/&gt; Salin Embed Blog
+                    </button>
+                </div>
+            </section>
+
+            <!-- Community Reviews & Star Ratings -->
+            <section id="reviews-section" class="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Ulasan & Skor Bintang Pengguna</h2>
+                        <p class="text-xs text-slate-500">Rata-rata <strong>⭐ <?= number_format($avgRating, 1) ?></strong> dari <?= $reviewCount ?> ulasan pengguna Jalan Yuk!</p>
+                    </div>
+                </div>
+
+                <!-- Review Form -->
+                <?php if (Auth::check()): ?>
+                    <form action="/locations/<?= $location['id'] ?>/review" method="POST" class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-sm font-bold text-slate-800"><?= $myReview ? 'Perbarui Ulasan Anda' : 'Tulis Ulasan & Beri Bintang' ?></span>
+                            <div class="star-rating-picker flex flex-row-reverse items-center gap-1" role="radiogroup" aria-label="Pilih skor bintang">
+                                <?php $selectedRating = (int)($myReview['rating'] ?? 5); ?>
+                                <?php for ($s = 5; $s >= 1; $s--): ?>
+                                    <input type="radio" name="rating" id="star-<?= $s ?>" value="<?= $s ?>" class="peer sr-only" <?= $selectedRating === $s ? 'checked' : '' ?> required>
+                                    <label for="star-<?= $s ?>" class="text-2xl cursor-pointer text-slate-300 peer-checked:text-amber-400 hover:text-amber-400 transition-colors select-none" title="<?= $s ?> Bintang">&#9733;</label>
+                                <?php endfor; ?>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="review_comment" class="sr-only">Komentar Ulasan</label>
+                            <textarea name="comment" id="review_comment" rows="3" class="form-control" placeholder="Bagikan pengalaman berkunjung, rasa makanan, harga, atau suasana tempat ini..." required><?= htmlspecialchars($myReview['comment'] ?? '') ?></textarea>
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <?= $myReview ? 'Perbarui Ulasan' : 'Kirim Ulasan' ?>
+                            </button>
+                        </div>
+                    </form>
+                <?php else: ?>
+                    <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-100 text-xs sm:text-sm text-blue-900 flex flex-wrap items-center justify-between gap-3">
+                        <span>Ingin memberi skor bintang, Love, dan komentar?</span>
+                        <a href="/login" class="btn btn-primary btn-xs">Masuk Sekarang</a>
+                    </div>
+                <?php endif; ?>
+
+                <!-- Reviews List -->
+                <?php if (empty($reviews)): ?>
+                    <p class="text-sm text-slate-500 text-center py-6">Belum ada ulasan pengguna. Jadilah yang pertama mengulas tempat ini!</p>
+                <?php else: ?>
+                    <div class="space-y-4">
+                        <?php foreach ($reviews as $rev): ?>
+                            <?php $revName = !empty($rev['full_name']) ? $rev['full_name'] : $rev['username']; ?>
+                            <div class="p-4 rounded-2xl border border-slate-100 bg-slate-50/50 space-y-2">
+                                <div class="flex items-start justify-between gap-3">
+                                    <a href="/u/<?= urlencode($rev['username']) ?>" class="flex items-center gap-2.5 group">
+                                        <?php if (!empty($rev['avatar_path'])): ?>
+                                            <img src="/uploads/avatars/<?= htmlspecialchars($rev['avatar_path']) ?>" alt="<?= htmlspecialchars($revName) ?>" class="w-9 h-9 rounded-full object-cover">
+                                        <?php else: ?>
+                                            <span class="w-9 h-9 rounded-full bg-slate-700 text-white text-xs font-bold inline-flex items-center justify-center"><?= strtoupper(substr($rev['username'], 0, 1)) ?></span>
+                                        <?php endif; ?>
+                                        <div>
+                                            <div class="text-sm font-bold text-slate-900 group-hover:text-blue-600"><?= htmlspecialchars($revName) ?></div>
+                                            <div class="text-[11px] text-slate-400"><?= date('d M Y, H:i', strtotime($rev['updated_at'] ?? $rev['created_at'])) ?></div>
+                                        </div>
+                                    </a>
+
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
+                                            <?= str_repeat('★', (int)$rev['rating']) . str_repeat('☆', 5 - (int)$rev['rating']) ?>
+                                        </span>
+                                        <?php if (Auth::check() && (Auth::id() === (int)$rev['user_id'] || Auth::isAdmin() || Auth::isModerator())): ?>
+                                            <form action="/locations/reviews/<?= $rev['id'] ?>/delete" method="POST" onsubmit="return confirm('Hapus ulasan ini?');">
+                                                <button type="submit" class="text-xs text-red-500 hover:text-red-700 font-bold px-1.5 py-0.5 cursor-pointer" title="Hapus ulasan">&times;</button>
+                                            </form>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                                <p class="text-sm text-slate-700 leading-relaxed pl-11"><?= nl2br(htmlspecialchars($rev['comment'])) ?></p>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </section>
         </div>
 
         <!-- Sidebar Column: Map & Quick Actions -->
@@ -113,14 +314,12 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
             <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm space-y-4">
                 <h3 class="text-base font-bold text-slate-900">Lokasi & Navigasi</h3>
 
-                <!-- Coordinates snippet -->
                 <?php if ($location['latitude'] !== null && $location['longitude'] !== null): ?>
                     <div class="flex items-center gap-2 p-2.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-mono">
                         <svg class="w-4 h-4 text-blue-600 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10z"></path></svg>
                         <span><?= number_format($location['latitude'], 6) ?>, <?= number_format($location['longitude'], 6) ?></span>
                     </div>
 
-                    <!-- Mini Map Container -->
                     <div 
                         id="single-spot-map" 
                         class="single-spot-map" 

@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Helpers\Auth;
+use App\Models\ActivityLog;
 use App\Models\Location;
 
 class ModeratorController
@@ -27,7 +28,9 @@ class ModeratorController
     public function approve(int $id): void
     {
         $this->ensureModerator();
+        $loc = Location::findWithDetails($id);
         Location::updateApprovalStatus($id, 'Published');
+        ActivityLog::record('LOCATION_APPROVE', 'location', $id, 'Menyetujui (ACC) lokasi: ' . ($loc['title'] ?? '#' . $id));
         Auth::setFlash('success', 'Lokasi berhasil disetujui dan dipublikasikan.');
         header('Location: /moderator/queue');
         exit;
@@ -36,7 +39,9 @@ class ModeratorController
     public function reject(int $id): void
     {
         $this->ensureModerator();
+        $loc = Location::findWithDetails($id);
         Location::updateApprovalStatus($id, 'Rejected');
+        ActivityLog::record('LOCATION_REJECT', 'location', $id, 'Menolak lokasi: ' . ($loc['title'] ?? '#' . $id));
         Auth::setFlash('warning', 'Lokasi ditandai sebagai Ditolak (Rejected).');
         header('Location: /moderator/queue');
         exit;

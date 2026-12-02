@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Helpers\Auth;
+use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Models\User;
 
@@ -42,12 +43,13 @@ class AdminController
         }
 
         try {
-            User::create([
+            $newUid = User::create([
                 'username' => $username,
                 'email' => $email,
                 'password' => $password,
                 'role' => in_array($role, ['Admin', 'Moderator', 'Contributor']) ? $role : 'Contributor',
             ]);
+            ActivityLog::record('ADMIN_USER_CREATE', 'user', $newUid, "Admin membuat akun {$username} ({$role})");
             Auth::setFlash('success', "Pengguna {$username} berhasil dibuat.");
         } catch (\PDOException $e) {
             Auth::setFlash('danger', 'Gagal membuat pengguna. Username atau Email mungkin sudah digunakan.');
@@ -77,6 +79,7 @@ class AdminController
         }
 
         User::update($id, $data);
+        ActivityLog::record('ADMIN_USER_UPDATE', 'user', $id, "Admin memperbarui akun {$username} ({$data['role']})");
         Auth::setFlash('success', 'Data pengguna berhasil diperbarui.');
         header('Location: /admin/users');
         exit;
@@ -93,6 +96,7 @@ class AdminController
         }
 
         User::delete($id);
+        ActivityLog::record('ADMIN_USER_DELETE', 'user', $id, "Admin menghapus akun pengguna #{$id}");
         Auth::setFlash('success', 'Pengguna berhasil dihapus.');
         header('Location: /admin/users');
         exit;
@@ -121,12 +125,13 @@ class AdminController
             exit;
         }
 
-        Category::create([
+        $catId = Category::create([
             'name' => $name,
             'slug' => !empty($slug) ? $slug : $name,
             'description' => $description,
         ]);
 
+        ActivityLog::record('ADMIN_CATEGORY_CREATE', 'category', $catId, "Admin menambah kategori: {$name}");
         Auth::setFlash('success', "Kategori '{$name}' berhasil ditambahkan.");
         header('Location: /admin/categories');
         exit;
@@ -152,6 +157,7 @@ class AdminController
             'description' => $description,
         ]);
 
+        ActivityLog::record('ADMIN_CATEGORY_UPDATE', 'category', $id, "Admin memperbarui kategori: {$name}");
         Auth::setFlash('success', 'Kategori berhasil diperbarui.');
         header('Location: /admin/categories');
         exit;
@@ -163,6 +169,7 @@ class AdminController
 
         try {
             Category::delete($id);
+            ActivityLog::record('ADMIN_CATEGORY_DELETE', 'category', $id, "Admin menghapus kategori #{$id}");
             Auth::setFlash('success', 'Kategori berhasil dihapus.');
         } catch (\PDOException $e) {
             Auth::setFlash('danger', 'Gagal menghapus kategori: Masih terdapat lokasi yang terdaftar pada kategori ini.');
@@ -170,5 +177,24 @@ class AdminController
 
         header('Location: /admin/categories');
         exit;
+    }
+
+    // --- System Activity Logs (Super Admin) ---
+
+    public function logs(): void
+    {
+        $this->ensureAdmin();
+
+        $actionFilter = trim($_GET['action'] ?? '');
+        $search = trim($_GET['q'] ?? '');
+        $limit = isset($_GET['limit']) && is_numeric($_GET['limit']) ? (int)$_GET['limit'] : 100;
+
+        $logs = ActivityLog::list([
+            'action' => $actionFilter,
+            'search' => $search,
+        ], $limit);
+        $actions = ActivityLog::distinctActions();
+
+        require_once dirname(__DIR__) . '/Views/admin/logs.php';
     }
 }

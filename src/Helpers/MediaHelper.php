@@ -127,4 +127,114 @@ class MediaHelper
         }
         return null;
     }
+
+    /**
+     * Automatically fetches a thumbnail image URL from YouTube, TikTok, Instagram, or direct Image URLs.
+     */
+    public static function fetchSocialThumbnail(string $url): ?string
+    {
+        $url = trim($url);
+        if ($url === '') {
+            return null;
+        }
+
+        $type = self::detectMediaType($url);
+
+        if ($type === 'Image') {
+            return $url;
+        }
+
+        // 1. YouTube: instant deterministic thumbnail URL
+        if ($type === 'YouTube') {
+            $ytId = self::extractYouTubeId($url);
+            if ($ytId) {
+                return "https://i.ytimg.com/vi/{$ytId}/hqdefault.jpg";
+            }
+            return null;
+        }
+
+        // 2. TikTok: official public oEmbed endpoint
+        if ($type === 'TikTok') {
+            $oembedUrl = 'https://www.tiktok.com/oembed?url=' . urlencode($url);
+            $jsonStr = self::httpGet($oembedUrl);
+            if ($jsonStr) {
+                $data = json_decode($jsonStr, true);
+                if (!empty($data['thumbnail_url']) && filter_var($data['thumbnail_url'], FILTER_VALIDATE_URL)) {
+                    return $data['thumbnail_url'];
+                }
+            }
+            return null;
+        }
+
+        // 3. Instagram: check embed page or og:image meta tag
+        if ($type === 'Instagram') {
+            $igCode = self::extractInstagramCode($url);
+            $targets = [];
+            if ($igCode) {
+                $targets[] = "https://www.instagram.com/p/{$igCode}/embed/captioned/";
+            }
+            $targets[] = $url;
+
+            foreach ($targets as $target) {
+                $html = self::httpGet($target);
+                if (!$html) {
+                    continue;
+                }
+                if (preg_match('~<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']~i', $html, $m)) {
+                    return html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5);
+                }
+                if (preg_match('~class=["\'][^"\']*EmbeddedMediaImage[^"\']*["\'][^>]+src=["\']([^"\']+)["\']~i', $html, $m)) {
+                    return html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5);
+                }
+                if (preg_match('~"display_url"\s*:\s*"([^"]+)"~i', $html, $m)) {
+                    return stripcslashes($m[1]);
+                }
+            }
+            return null;
+        }
+
+        // 4. Generic OpenGraph og:image fallback for blogs/articles
+        $html = self::httpGet($url);
+        if ($html && preg_match('~<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']~i', $html, $m)) {
+            $img = html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5);
+            if (filter_var($img, FILTER_VALIDATE_URL)) {
+                return $img;
+            }
+        }
+
+        return null;
+    }
+
+    private static function httpGet(string $url): ?string
+    {
+        $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+        if (function_exists('curl_init')) {
+            $ch = curl_init();
+            $opts = [
+                CURLOPT_URL => $url,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_MAXREDIRS => 4,
+                CURLOPT_TIMEOUT => 6,
+                CURLOPT_CONNECTTIMEOUT => 4,
+                CURLOPT_USERAGENT => $ua,
+                CURLOPT_SSL_VERIFYPEER => false,
+            ];
+            if (defined('CURL_IPRESOLVE_V4')) {
+                $opts[CURLOPT_IPRESOLVE] = CURL_IPRESOLVE_V4;
+            }
+            curl_setopt_array($ch, $opts);
+            $res = curl_exec($ch);
+            $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            return ($res !== false && $code >= 200 && $code < 400) ? (string)$res : null;
+        }
+
+        $ctx = stream_context_create([
+            'http' => ['method' => 'GET', 'timeout' => 6, 'header' => "User-Agent: {$ua}\r\n"],
+            'ssl' => ['verify_peer' => false, 'verify_peer_name' => false],
+        ]);
+        $res = @file_get_contents($url, false, $ctx);
+        return $res !== false ? $res : null;
+    }
 }

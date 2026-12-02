@@ -142,7 +142,7 @@ $searchQuery = $_GET['q'] ?? '';
                 <?php foreach ($locations as $loc): ?>
                     <article class="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col">
                         <!-- Card Media Header -->
-                        <?php $thumbSrc = !empty($loc['thumbnail_path']) ? '/uploads/' . $loc['thumbnail_path'] : ($loc['thumbnail_url'] ?? ''); ?>
+                        <?php $thumbSrc = \App\Models\Location::resolveThumbnailSrc($loc); ?>
                         <div class="relative h-48 w-full bg-slate-100 overflow-hidden">
                             <?php if (!empty($thumbSrc)): ?>
                                 <img src="<?= htmlspecialchars($thumbSrc) ?>" alt="<?= htmlspecialchars($loc['title']) ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
@@ -192,17 +192,32 @@ $searchQuery = $_GET['q'] ?? '';
                             </div>
 
                             <!-- Card Footer -->
-                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
-                                <div class="text-[11px] text-slate-500">
-                                    Oleh: <span class="font-semibold text-slate-700"><?= htmlspecialchars($loc['author_name']) ?></span>
-                                </div>
-
-                                <div class="flex items-center gap-2">
-                                    <a href="<?= htmlspecialchars($loc['maps_url']) ?>" target="_blank" rel="noopener noreferrer" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Buka Google Maps">
-                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                                    </a>
+                            <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                                <div class="flex items-center justify-between text-xs font-bold">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="text-amber-600">⭐ <?= number_format((float)($loc['avg_rating'] ?? 0), 1) ?></span>
+                                        <span class="text-rose-600">❤️ <?= (int)($loc['like_count'] ?? 0) ?></span>
+                                        <?php if (!empty($loc['google_rating'])): ?>
+                                            <span class="text-[11px] font-semibold text-slate-500">G-Maps <?= number_format((float)$loc['google_rating'], 1) ?></span>
+                                        <?php endif; ?>
+                                    </div>
                                     <a href="/locations/<?= $loc['id'] ?>" class="btn btn-outline btn-xs">
                                         Detail & Video
+                                    </a>
+                                </div>
+
+                                <div class="flex items-center justify-between">
+                                    <a href="/u/<?= urlencode($loc['author_name']) ?>" class="inline-flex items-center gap-1.5 text-[11px] text-slate-500 hover:text-blue-600 transition-colors">
+                                        <?php if (!empty($loc['author_avatar'])): ?>
+                                            <img src="/uploads/avatars/<?= htmlspecialchars($loc['author_avatar']) ?>" alt="<?= htmlspecialchars($loc['author_name']) ?>" class="w-5 h-5 rounded-full object-cover">
+                                        <?php else: ?>
+                                            <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-bold inline-flex items-center justify-center"><?= strtoupper(substr($loc['author_name'], 0, 1)) ?></span>
+                                        <?php endif; ?>
+                                        <span class="font-semibold text-slate-700"><?= htmlspecialchars(!empty($loc['author_full_name']) ? $loc['author_full_name'] : $loc['author_name']) ?></span>
+                                    </a>
+
+                                    <a href="<?= htmlspecialchars($loc['maps_url']) ?>" target="_blank" rel="noopener noreferrer" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Buka Google Maps">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                                     </a>
                                 </div>
                             </div>

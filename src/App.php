@@ -2,14 +2,15 @@
 
 namespace App;
 
-use App\Config\Database;
 use App\Controllers\AdminController;
 use App\Controllers\ApiController;
 use App\Controllers\AuthController;
+use App\Controllers\CategoryController;
 use App\Controllers\HomeController;
 use App\Controllers\LocationController;
 use App\Controllers\MapController;
 use App\Controllers\ModeratorController;
+use App\Controllers\ProfileController;
 use App\Helpers\Auth;
 
 class App
@@ -18,12 +19,10 @@ class App
     {
         Auth::initSession();
 
-        // Simple router
         $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
         $method = $_SERVER['REQUEST_METHOD'];
         $isGet = in_array($method, ['GET', 'HEAD'], true);
 
-        // Trim trailing slash except root
         if ($uri !== '/' && str_ends_with($uri, '/')) {
             $uri = rtrim($uri, '/');
         }
@@ -34,7 +33,17 @@ class App
             return;
         }
 
-        // --- Auth Routes ---
+        // --- Category Rankings ---
+        if ($uri === '/categories' && $isGet) {
+            (new CategoryController())->index();
+            return;
+        }
+        if (preg_match('~^/categories/([a-zA-Z0-9_-]+)$~', $uri, $matches) && $isGet) {
+            (new CategoryController())->show($matches[1]);
+            return;
+        }
+
+        // --- Auth & Password Recovery Routes ---
         if ($uri === '/login' && $isGet) {
             (new AuthController())->showLogin();
             return;
@@ -53,6 +62,36 @@ class App
         }
         if ($uri === '/logout' && ($isGet || $method === 'POST')) {
             (new AuthController())->logout();
+            return;
+        }
+        if ($uri === '/forgot-password' && $isGet) {
+            (new AuthController())->showForgotPassword();
+            return;
+        }
+        if ($uri === '/forgot-password' && $method === 'POST') {
+            (new AuthController())->sendResetLink();
+            return;
+        }
+        if ($uri === '/reset-password' && $isGet) {
+            (new AuthController())->showResetPassword();
+            return;
+        }
+        if ($uri === '/reset-password' && $method === 'POST') {
+            (new AuthController())->resetPassword();
+            return;
+        }
+
+        // --- User Profiles ---
+        if ($uri === '/profile/edit' && $isGet) {
+            (new ProfileController())->edit();
+            return;
+        }
+        if ($uri === '/profile/edit' && $method === 'POST') {
+            (new ProfileController())->update();
+            return;
+        }
+        if (preg_match('~^/u/([^/]+)$~', $uri, $matches) && $isGet) {
+            (new ProfileController())->show($matches[1]);
             return;
         }
 
@@ -76,12 +115,10 @@ class App
             return;
         }
 
-        // Location detail: /locations/{id}
         if (preg_match('~^/locations/(\d+)$~', $uri, $matches) && $isGet) {
             (new LocationController())->show((int)$matches[1]);
             return;
         }
-        // Location edit: /locations/{id}/edit
         if (preg_match('~^/locations/(\d+)/edit$~', $uri, $matches)) {
             if ($isGet) {
                 (new LocationController())->edit((int)$matches[1]);
@@ -92,12 +129,22 @@ class App
                 return;
             }
         }
-        // Location delete: /locations/{id}/delete
         if (preg_match('~^/locations/(\d+)/delete$~', $uri, $matches) && $method === 'POST') {
             (new LocationController())->delete((int)$matches[1]);
             return;
         }
-        // Location media delete: /locations/media/{id}/delete
+        if (preg_match('~^/locations/(\d+)/like$~', $uri, $matches) && $method === 'POST') {
+            (new LocationController())->toggleLike((int)$matches[1]);
+            return;
+        }
+        if (preg_match('~^/locations/(\d+)/review$~', $uri, $matches) && $method === 'POST') {
+            (new LocationController())->storeReview((int)$matches[1]);
+            return;
+        }
+        if (preg_match('~^/locations/reviews/(\d+)/delete$~', $uri, $matches) && $method === 'POST') {
+            (new LocationController())->deleteReview((int)$matches[1]);
+            return;
+        }
         if (preg_match('~^/locations/media/(\d+)/delete$~', $uri, $matches) && $method === 'POST') {
             (new LocationController())->deleteMedia((int)$matches[1]);
             return;
@@ -138,6 +185,11 @@ class App
             return;
         }
 
+        if ($uri === '/admin/logs' && $isGet) {
+            (new AdminController())->logs();
+            return;
+        }
+
         // --- Moderator Routes ---
         if ($uri === '/moderator/queue' && $isGet) {
             (new ModeratorController())->queue();
@@ -155,6 +207,10 @@ class App
         // --- API Routes ---
         if ($uri === '/api/extract-coords' && $method === 'POST') {
             (new ApiController())->extractCoords();
+            return;
+        }
+        if ($uri === '/api/fetch-thumbnail' && $method === 'POST') {
+            (new ApiController())->fetchThumbnail();
             return;
         }
         if ($uri === '/api/map-locations' && $isGet) {

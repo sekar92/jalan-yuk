@@ -14,6 +14,21 @@ class Category
         return $stmt->fetchAll();
     }
 
+    public static function allWithStats(): array
+    {
+        $pdo = Database::getConnection();
+        $stmt = $pdo->query("
+            SELECT
+                c.*,
+                (SELECT COUNT(*) FROM locations l WHERE l.category_id = c.id AND l.approval_status = 'Published') AS location_count,
+                (SELECT COUNT(*) FROM location_likes lk JOIN locations l ON lk.location_id = l.id WHERE l.category_id = c.id AND l.approval_status = 'Published') AS total_likes,
+                (SELECT COALESCE(ROUND(AVG(r.rating), 1), 0) FROM location_reviews r JOIN locations l ON r.location_id = l.id WHERE l.category_id = c.id AND l.approval_status = 'Published') AS avg_rating
+            FROM categories c
+            ORDER BY total_likes DESC, avg_rating DESC, c.name ASC
+        ");
+        return $stmt->fetchAll();
+    }
+
     public static function find(int $id): ?array
     {
         $pdo = Database::getConnection();
