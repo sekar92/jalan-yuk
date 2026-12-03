@@ -62,6 +62,8 @@ class ApiController
     public function mapLocations(): void
     {
         header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
 
         $categoryId = isset($_GET['category']) && is_numeric($_GET['category']) ? (int)$_GET['category'] : null;
         $visitStatus = isset($_GET['status']) && in_array($_GET['status'], ['Wishlist', 'Visited', 'Favorite']) ? $_GET['status'] : null;

@@ -444,7 +444,7 @@ function initMasterMap() {
         if (countIndicator) countIndicator.textContent = 'Memuat lokasi...';
 
         try {
-            const res = await fetch(`/api/map-locations?${params.toString()}`);
+            const res = await fetch(`/api/map-locations?${params.toString()}`, { cache: 'no-store' });
             const data = await res.json();
             const locations = data.locations || [];
 

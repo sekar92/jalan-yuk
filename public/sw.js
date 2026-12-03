@@ -1,6 +1,5 @@
-const CACHE_NAME = 'jalanyuk-cache-v11';
+const CACHE_NAME = 'jalanyuk-cache-v12';
 const STATIC_ASSETS = [
-    '/',
     '/assets/css/app.css',
     '/assets/js/app.js',
     '/assets/leaflet/leaflet.css',
@@ -34,20 +33,29 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-    // Only cache GET requests
     if (event.request.method !== 'GET') return;
 
-    // For HTML navigation, try network first, then cache fallback
+    const url = new URL(event.request.url);
+
+    // Never cache API endpoints or dynamic requests (always fetch fresh from network)
+    if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
+        return;
+    }
+
+    // For HTML navigation, always try network first
     if (event.request.mode === 'navigate') {
         event.respondWith(
-            fetch(event.request).catch(() => {
-                return caches.match('/');
-            })
+            fetch(event.request).catch(() => caches.match('/'))
         );
         return;
     }
 
-    // For static assets, cache-first strategy
+    // Cache-first ONLY for static assets (/assets/*, /manifest.webmanifest)
+    const isStaticAsset = url.pathname.startsWith('/assets/') || url.pathname === '/manifest.webmanifest';
+    if (!isStaticAsset) {
+        return;
+    }
+
     event.respondWith(
         caches.match(event.request).then(cachedResponse => {
             if (cachedResponse) {
