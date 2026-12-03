@@ -12,14 +12,14 @@
     RewriteRule ^ index.php [L]
 </IfModule>
 
-# Increase PHP upload limits when running under Apache mod_php
+# Increase PHP upload limits when running under Apache mod_php (supports 2x 20MB videos + photos)
 <IfModule mod_php.c>
-    php_value upload_max_filesize 20M
-    php_value post_max_size 25M
+    php_value upload_max_filesize 25M
+    php_value post_max_size 50M
 </IfModule>
 <IfModule mod_php8.c>
-    php_value upload_max_filesize 20M
-    php_value post_max_size 25M
+    php_value upload_max_filesize 25M
+    php_value post_max_size 50M
 </IfModule>
 
 # Protect sensitive files if accessed directly

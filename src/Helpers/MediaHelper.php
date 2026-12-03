@@ -91,7 +91,16 @@ class MediaHelper
             case 'Image':
                 $imgSrc = $filePath ? '/uploads/' . $filePath : $media['media_url'];
                 return '<div class="media-image-wrapper">
-                    <img src="' . htmlspecialchars($imgSrc, ENT_QUOTES, 'UTF-8') . '" alt="Foto lokasi" class="media-img" loading="lazy">
+                    <img src="' . htmlspecialchars($imgSrc, ENT_QUOTES, 'UTF-8') . '" alt="Foto lokasi" class="media-img rounded-xl w-full object-cover" loading="lazy">
+                </div>';
+
+            case 'Video':
+                $vidSrc = $filePath ? '/uploads/videos/' . $filePath : $media['media_url'];
+                return '<div class="media-video-wrapper">
+                    <video controls preload="metadata" playsinline class="w-full rounded-xl bg-black max-h-[460px]">
+                        <source src="' . htmlspecialchars($vidSrc, ENT_QUOTES, 'UTF-8') . '">
+                        Browser Anda tidak mendukung pemutar video HTML5.
+                    </video>
                 </div>';
 
             default:

@@ -13,6 +13,9 @@ document.addEventListener('DOMContentLoaded', () => {
     initSingleSpotMap();
     initMasterMap();
     initImagePreview();
+    initGalleryUploads();
+    initPhotoLightbox();
+    initFeaturedCarousel();
     registerServiceWorker();
 });
 
@@ -90,6 +93,39 @@ function initCoordinateExtractor() {
         const trimmed = val.trim();
         const match = trimmed.match(/https?:\/\/[^\s"'<>]+/i);
         return match ? match[0].replace(/[.,;)]+$/, '') : trimmed;
+    }
+
+    const pasteBtn = document.getElementById('btn-paste-maps');
+    if (pasteBtn) {
+        pasteBtn.addEventListener('click', async () => {
+            try {
+                if (!navigator.clipboard || !navigator.clipboard.readText) {
+                    urlInput.focus();
+                    if (hint) {
+                        hint.textContent = 'Browser tidak mengizinkan akses clipboard otomatis. Silakan tempel manual (Ctrl+V / tahan lalu Tempel).';
+                        hint.style.color = 'var(--warning-dark)';
+                    }
+                    return;
+                }
+                const clipText = await navigator.clipboard.readText();
+                const cleaned = cleanMapsInputValue(clipText || '');
+                if (!cleaned) {
+                    if (hint) {
+                        hint.textContent = 'Clipboard kosong. Salin link Google Maps terlebih dahulu.';
+                        hint.style.color = 'var(--danger)';
+                    }
+                    return;
+                }
+                urlInput.value = cleaned;
+                btn.click();
+            } catch (err) {
+                urlInput.focus();
+                if (hint) {
+                    hint.textContent = 'Izin clipboard ditolak browser. Silakan tempel manual ke kolom link.';
+                    hint.style.color = 'var(--warning-dark)';
+                }
+            }
+        });
     }
 
     urlInput.addEventListener('paste', () => {
@@ -307,7 +343,12 @@ function initShareAndLike() {
                     }
                 });
                 if (res.status === 401) {
-                    window.location.href = '/login';
+                    let loginUrl = '/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search);
+                    try {
+                        const errData = await res.json();
+                        if (errData && errData.login_url) loginUrl = errData.login_url;
+                    } catch (_) {}
+                    window.location.href = loginUrl;
                     return;
                 }
                 const data = await res.json();
@@ -660,6 +701,184 @@ function initImagePreview() {
 
         imgEl.src = objectUrl;
     });
+}
+
+/* -------------------------------------------------------------
+ * 5b. Multiple Photo Gallery (<=500KB auto-compress) & Video Gallery (<=2 videos, <=20MB)
+ * ------------------------------------------------------------- */
+function initGalleryUploads() {
+    const photosInput = document.getElementById('gallery_photos');
+    const photosPreview = document.getElementById('gallery-photos-preview');
+
+    if (photosInput && photosPreview) {
+        const MAX_PHOTO_BYTES = 500 * 1024; // 500 KB
+
+        const compressPhotoToLimit = (file) => new Promise((resolve) => {
+            if (file.size <= MAX_PHOTO_BYTES || file.type === 'image/gif') {
+                resolve(file);
+                return;
+            }
+            const objUrl = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                URL.revokeObjectURL(objUrl);
+                let maxDim = 1400;
+                const tryCompress = (dim, quality) => {
+                    let w = img.naturalWidth;
+                    let h = img.naturalHeight;
+                    if (w > dim || h > dim) {
+                        const ratio = Math.min(dim / w, dim / h);
+                        w = Math.round(w * ratio);
+                        h = Math.round(h * ratio);
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    canvas.toBlob((blob) => {
+                        if (!blob) { resolve(file); return; }
+                        if (blob.size > MAX_PHOTO_BYTES && quality > 0.45) {
+                            tryCompress(Math.round(dim * 0.8), quality - 0.15);
+                            return;
+                        }
+                        const base = file.name.replace(/\.[^.]+$/, '') || 'photo';
+                        resolve(new File([blob], `${base}.jpg`, { type: 'image/jpeg', lastModified: Date.now() }));
+                    }, 'image/jpeg', quality);
+                };
+                tryCompress(maxDim, 0.82);
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(objUrl);
+                resolve(file);
+            };
+            img.src = objUrl;
+        });
+
+        photosInput.addEventListener('change', async () => {
+            photosPreview.innerHTML = '<div class="col-span-full text-xs text-blue-600">Memproses &amp; mengompresi foto galeri...</div>';
+            const rawFiles = Array.from(photosInput.files || []).filter(f => f.type.startsWith('image/'));
+            if (rawFiles.length === 0) {
+                photosPreview.innerHTML = '';
+                return;
+            }
+
+            const processed = [];
+            for (const f of rawFiles) {
+                processed.push(await compressPhotoToLimit(f));
+            }
+
+            if (typeof DataTransfer !== 'undefined') {
+                const dt = new DataTransfer();
+                processed.forEach(f => dt.items.add(f));
+                photosInput.files = dt.files;
+            }
+
+            photosPreview.innerHTML = '';
+            processed.forEach(f => {
+                const kb = Math.round(f.size / 1024);
+                const over = f.size > MAX_PHOTO_BYTES;
+                const card = document.createElement('div');
+                card.className = 'rounded-xl border border-slate-200 bg-white p-1.5 text-center space-y-1';
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(f);
+                img.className = 'w-full h-20 object-cover rounded-lg';
+                const cap = document.createElement('div');
+                cap.className = `text-[10px] font-bold ${over ? 'text-red-600' : 'text-emerald-700'}`;
+                cap.textContent = over ? `${kb} KB (>500KB!)` : `✓ ${kb} KB`;
+                card.appendChild(img);
+                card.appendChild(cap);
+                photosPreview.appendChild(card);
+            });
+        });
+    }
+
+    const videosInput = document.getElementById('gallery_videos');
+    const videosPreview = document.getElementById('gallery-videos-preview');
+    if (videosInput && videosPreview) {
+        const MAX_VIDEO_BYTES = 20 * 1024 * 1024; // 20 MB
+        const maxAllowed = parseInt(videosInput.dataset.maxVideos || '2', 10);
+
+        videosInput.addEventListener('change', () => {
+            videosPreview.innerHTML = '';
+            const files = Array.from(videosInput.files || []);
+            if (files.length === 0) return;
+
+            const validFiles = [];
+            files.forEach((f, idx) => {
+                const mb = (f.size / (1024 * 1024)).toFixed(1);
+                const row = document.createElement('div');
+                if (idx >= maxAllowed) {
+                    row.className = 'text-xs px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800';
+                    row.textContent = `⚠ ${f.name} dilewati (maksimal ${maxAllowed} video).`;
+                } else if (f.size > MAX_VIDEO_BYTES) {
+                    row.className = 'text-xs px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-red-700';
+                    row.textContent = `✗ ${f.name} (${mb} MB) melebihi batas 20 MB.`;
+                } else {
+                    validFiles.push(f);
+                    row.className = 'text-xs px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800';
+                    row.textContent = `✓ ${f.name} (${mb} MB) siap diunggah.`;
+                }
+                videosPreview.appendChild(row);
+            });
+
+            if (typeof DataTransfer !== 'undefined' && validFiles.length !== files.length) {
+                const dt = new DataTransfer();
+                validFiles.forEach(f => dt.items.add(f));
+                videosInput.files = dt.files;
+            }
+        });
+    }
+}
+
+/* -------------------------------------------------------------
+ * 5c. Photo Lightbox Modal & Featured Hero Carousel
+ * ------------------------------------------------------------- */
+function initPhotoLightbox() {
+    const dialog = document.getElementById('photo-lightbox');
+    const img = document.getElementById('lightbox-img');
+    const closeBtn = document.getElementById('btn-close-lightbox');
+    if (!dialog || !img) return;
+
+    document.querySelectorAll('.btn-lightbox-photo').forEach(btn => {
+        btn.addEventListener('click', () => {
+            img.src = btn.getAttribute('data-src') || '';
+            dialog.showModal();
+        });
+    });
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', () => dialog.close());
+    }
+    dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) dialog.close();
+    });
+}
+
+function initFeaturedCarousel() {
+    const container = document.getElementById('featured-hero-carousel');
+    if (!container) return;
+    const slides = Array.from(container.querySelectorAll('.featured-banner-slide'));
+    const dots = Array.from(container.querySelectorAll('.banner-dot'));
+    if (slides.length <= 1) return;
+
+    let current = 0;
+    const showSlide = (idx) => {
+        current = (idx + slides.length) % slides.length;
+        slides.forEach((s, i) => s.classList.toggle('hidden', i !== current));
+        dots.forEach((d, i) => {
+            d.classList.toggle('bg-white', i === current);
+            d.classList.toggle('w-6', i === current);
+            d.classList.toggle('bg-white/40', i !== current);
+        });
+    };
+
+    const prevBtn = document.getElementById('banner-prev-btn');
+    const nextBtn = document.getElementById('banner-next-btn');
+    if (prevBtn) prevBtn.addEventListener('click', () => showSlide(current - 1));
+    if (nextBtn) nextBtn.addEventListener('click', () => showSlide(current + 1));
+    dots.forEach((d, i) => d.addEventListener('click', () => showSlide(i)));
+
+    setInterval(() => showSlide(current + 1), 6000);
 }
 
 /* -------------------------------------------------------------

@@ -28,10 +28,16 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                             value="<?= htmlspecialchars($location['maps_url']) ?>" 
                             required
                         >
-                        <button type="button" id="btn-extract-coords" class="btn btn-secondary w-full sm:w-auto flex-shrink-0 flex items-center justify-center gap-1.5 text-xs py-2.5">
-                            <svg class="w-3.5 h-3.5 icon-spin-hidden" id="extract-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-dasharray="32" stroke-linecap="round"></circle></svg>
-                            <span>Deteksi Ulang</span>
-                        </button>
+                        <div class="flex gap-2 shrink-0">
+                            <button type="button" id="btn-paste-maps" class="btn btn-outline flex-1 sm:flex-none flex items-center justify-center gap-1.5 text-xs py-2.5" title="Tempel dari Clipboard">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
+                                <span>Paste</span>
+                            </button>
+                            <button type="button" id="btn-extract-coords" class="btn btn-secondary flex-1 sm:flex-none flex items-center justify-center gap-1.5 text-xs py-2.5">
+                                <svg class="w-3.5 h-3.5 icon-spin-hidden" id="extract-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-dasharray="32" stroke-linecap="round"></circle></svg>
+                                <span>Deteksi Ulang</span>
+                            </button>
+                        </div>
                     </div>
                     <small class="form-hint" id="extract-status-hint">Anda bisa mengganti URL atau mengekstrak ulang koordinat.</small>
                 </div>
@@ -132,10 +138,29 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                     <small class="form-hint">Thumbnail akan otomatis diambil dari link sosmed jika tempat ini belum memiliki foto sampul.</small>
                 </div>
 
+                <?php
+                $existingVideos = 0;
+                foreach ($location['media'] ?? [] as $mItem) {
+                    if (($mItem['media_type'] ?? '') === 'Video') $existingVideos++;
+                }
+                $remainingVideoSlots = max(0, 2 - $existingVideos);
+                ?>
                 <div>
-                    <label for="image_file" class="form-label">Upload Foto / Banner Baru</label>
-                    <input type="file" name="image_file" id="image_file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
-                    <div id="image-preview"></div>
+                    <label for="gallery_photos" class="form-label">Tambah Galeri Foto (Bisa banyak foto, maks. 500 KB/foto)</label>
+                    <input type="file" name="gallery_photos[]" id="gallery_photos" accept="image/*" multiple class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
+                    <small class="form-hint">Foto yang melebihi 500 KB akan otomatis dikompresi di browser sebelum diunggah.</small>
+                    <div id="gallery-photos-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 mt-2"></div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-200/70">
+                    <label for="gallery_videos" class="form-label">Tambah Galeri Video (Sisa kuota: <?= $remainingVideoSlots ?>/2 video, maks. 20 MB/video)</label>
+                    <?php if ($remainingVideoSlots > 0): ?>
+                        <input type="file" name="gallery_videos[]" id="gallery_videos" accept="video/mp4,video/webm,video/quicktime" multiple data-max-videos="<?= $remainingVideoSlots ?>" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+                        <small class="form-hint">Format: MP4, WebM, MOV. Maksimal 2 video per tempat (maks. 20 MB/video).</small>
+                        <div id="gallery-videos-preview" class="space-y-1.5 mt-2"></div>
+                    <?php else: ?>
+                        <p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Kuota video sudah penuh (2/2). Hapus salah satu video di daftar Media Saat Ini jika ingin mengganti.</p>
+                    <?php endif; ?>
                 </div>
             </fieldset>
 

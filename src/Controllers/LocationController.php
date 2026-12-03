@@ -46,9 +46,7 @@ class LocationController
     public function create(): void
     {
         if (!Auth::check()) {
-            Auth::setFlash('warning', 'Silakan masuk terlebih dahulu untuk menambahkan tempat.');
-            header('Location: /login');
-            exit;
+            Auth::redirectToLogin('/locations/create', 'Silakan masuk terlebih dahulu untuk menambahkan tempat.');
         }
 
         $categories = Category::all();
@@ -105,8 +103,9 @@ class LocationController
         }
 
         // Auto-fetch thumbnail from first social media link if no manual thumbnail URL or file upload
-        $hasFileUpload = isset($_FILES['image_file']) && ($_FILES['image_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
-        if ($thumbnailUrl === null && !$hasFileUpload && !empty($_POST['media_urls']) && is_array($_POST['media_urls'])) {
+        $hasPhotoUpload = self::hasUploadedFiles($_FILES['gallery_photos'] ?? null)
+            || (isset($_FILES['image_file']) && ($_FILES['image_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE);
+        if ($thumbnailUrl === null && !$hasPhotoUpload && !empty($_POST['media_urls']) && is_array($_POST['media_urls'])) {
             foreach ($_POST['media_urls'] as $mUrl) {
                 $mUrl = trim((string)$mUrl);
                 if ($mUrl !== '') {
@@ -154,13 +153,22 @@ class LocationController
             }
         }
 
-        $uploadError = null;
-        if ($hasFileUpload) {
-            $uploadError = $this->handleFileUpload($locationId, $_FILES['image_file']);
+        $uploadErrors = [];
+        if (self::hasUploadedFiles($_FILES['gallery_photos'] ?? null)) {
+            $uploadErrors = array_merge($uploadErrors, $this->handleMultiplePhotoUploads($locationId, $_FILES['gallery_photos']));
+        } elseif (isset($_FILES['image_file']) && ($_FILES['image_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            $err = $this->handleSinglePhotoUpload($locationId, $_FILES['image_file']);
+            if ($err !== null) {
+                $uploadErrors[] = $err;
+            }
         }
 
-        if ($uploadError !== null) {
-            Auth::setFlash('danger', 'Lokasi tersimpan, namun gagal mengunggah gambar: ' . $uploadError);
+        if (self::hasUploadedFiles($_FILES['gallery_videos'] ?? null)) {
+            $uploadErrors = array_merge($uploadErrors, $this->handleVideoUploads($locationId, $_FILES['gallery_videos']));
+        }
+
+        if (!empty($uploadErrors)) {
+            Auth::setFlash('danger', 'Lokasi tersimpan, namun sebagian media gagal diunggah: ' . implode(' ', $uploadErrors));
             header('Location: /locations/' . $locationId . '/edit');
             exit;
         }
@@ -294,13 +302,24 @@ class LocationController
             ]);
         }
 
-        if (isset($_FILES['image_file']) && ($_FILES['image_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-            $uploadError = $this->handleFileUpload($id, $_FILES['image_file']);
-            if ($uploadError !== null) {
-                Auth::setFlash('danger', 'Gagal mengunggah gambar: ' . $uploadError);
-                header('Location: /locations/' . $id . '/edit');
-                exit;
+        $uploadErrors = [];
+        if (self::hasUploadedFiles($_FILES['gallery_photos'] ?? null)) {
+            $uploadErrors = array_merge($uploadErrors, $this->handleMultiplePhotoUploads($id, $_FILES['gallery_photos']));
+        } elseif (isset($_FILES['image_file']) && ($_FILES['image_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            $err = $this->handleSinglePhotoUpload($id, $_FILES['image_file']);
+            if ($err !== null) {
+                $uploadErrors[] = $err;
             }
+        }
+
+        if (self::hasUploadedFiles($_FILES['gallery_videos'] ?? null)) {
+            $uploadErrors = array_merge($uploadErrors, $this->handleVideoUploads($id, $_FILES['gallery_videos']));
+        }
+
+        if (!empty($uploadErrors)) {
+            Auth::setFlash('danger', 'Data tersimpan, namun sebagian media gagal diunggah: ' . implode(' ', $uploadErrors));
+            header('Location: /locations/' . $id . '/edit');
+            exit;
         }
 
         Auth::setFlash('success', 'Data lokasi berhasil diperbarui.');
@@ -358,15 +377,18 @@ class LocationController
             || str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
 
         if (!Auth::check()) {
+            $returnPath = '/locations/' . $id;
             if ($isAjax) {
+                Auth::setIntendedUrl($returnPath);
                 http_response_code(401);
                 header('Content-Type: application/json; charset=utf-8');
-                echo json_encode(['error' => 'Silakan masuk terlebih dahulu untuk memberi Love.']);
+                echo json_encode([
+                    'error' => 'Silakan masuk terlebih dahulu untuk memberi Love.',
+                    'login_url' => '/login?redirect=' . urlencode($returnPath),
+                ]);
                 exit;
             }
-            Auth::setFlash('warning', 'Silakan masuk terlebih dahulu untuk memberi Love.');
-            header('Location: /login');
-            exit;
+            Auth::redirectToLogin($returnPath, 'Silakan masuk terlebih dahulu untuk memberi Love.');
         }
 
         $location = Location::findWithDetails($id);
@@ -401,9 +423,7 @@ class LocationController
     public function storeReview(int $id): void
     {
         if (!Auth::check()) {
-            Auth::setFlash('warning', 'Silakan masuk terlebih dahulu untuk memberikan ulasan dan rating.');
-            header('Location: /login');
-            exit;
+            Auth::redirectToLogin('/locations/' . $id . '#reviews-section', 'Silakan masuk terlebih dahulu untuk memberikan ulasan dan skor bintang.');
         }
 
         $location = Location::findWithDetails($id);
@@ -466,28 +486,91 @@ class LocationController
     public function myLocations(): void
     {
         if (!Auth::check()) {
-            header('Location: /login');
-            exit;
+            Auth::redirectToLogin('/my-locations', 'Silakan masuk terlebih dahulu untuk melihat daftar tempat Anda.');
         }
 
         $locations = Location::getByUser(Auth::id());
         require_once dirname(__DIR__) . '/Views/locations/my_locations.php';
     }
 
-    private function handleFileUpload(int $locationId, array $file): ?string
+    private static function hasUploadedFiles(?array $fileBag): bool
     {
+        if (!$fileBag || !isset($fileBag['error'])) {
+            return false;
+        }
+        if (is_array($fileBag['error'])) {
+            foreach ($fileBag['error'] as $err) {
+                if ((int)$err !== UPLOAD_ERR_NO_FILE) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return (int)$fileBag['error'] !== UPLOAD_ERR_NO_FILE;
+    }
+
+    /**
+     * Normalizes a PHP multiple-file $_FILES array into a flat list of single file arrays.
+     */
+    private static function normalizeFileArray(array $fileBag): array
+    {
+        if (!is_array($fileBag['name'])) {
+            return [$fileBag];
+        }
+        $files = [];
+        $count = count($fileBag['name']);
+        for ($i = 0; $i < $count; $i++) {
+            if (($fileBag['error'][$i] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+            $files[] = [
+                'name' => $fileBag['name'][$i] ?? '',
+                'type' => $fileBag['type'][$i] ?? '',
+                'tmp_name' => $fileBag['tmp_name'][$i] ?? '',
+                'error' => $fileBag['error'][$i] ?? UPLOAD_ERR_NO_FILE,
+                'size' => $fileBag['size'][$i] ?? 0,
+            ];
+        }
+        return $files;
+    }
+
+    private function handleMultiplePhotoUploads(int $locationId, array $fileBag): array
+    {
+        $errors = [];
+        foreach (self::normalizeFileArray($fileBag) as $file) {
+            $err = $this->handleSinglePhotoUpload($locationId, $file);
+            if ($err !== null) {
+                $errors[] = $err;
+            }
+        }
+        return $errors;
+    }
+
+    /**
+     * Uploads a single photo for the photo gallery (max 500 KB per photo).
+     */
+    private function handleSinglePhotoUpload(int $locationId, array $file): ?string
+    {
+        $maxPhotoBytes = 500 * 1024; // 500 KB
+        $fileNameLabel = htmlspecialchars((string)($file['name'] ?? 'foto'));
+
         $errCode = $file['error'] ?? UPLOAD_ERR_NO_FILE;
         if ($errCode !== UPLOAD_ERR_OK) {
             return match ($errCode) {
-                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Ukuran file gambar melebihi batas unggah server (' . (ini_get('upload_max_filesize') ?: '2M') . ').',
-                UPLOAD_ERR_PARTIAL => 'File gambar hanya terunggah sebagian. Silakan coba lagi.',
+                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => "Foto '{$fileNameLabel}' melebihi batas unggah server.",
+                UPLOAD_ERR_PARTIAL => "Foto '{$fileNameLabel}' hanya terunggah sebagian.",
                 UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE => 'Server gagal menyimpan file sementara.',
-                default => 'Terjadi kesalahan saat mengunggah file (kode: ' . $errCode . ').',
+                default => "Gagal mengunggah foto '{$fileNameLabel}' (kode: {$errCode}).",
             };
         }
 
         if (empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
-            return 'File unggahan tidak valid atau tidak ditemukan.';
+            return "File foto '{$fileNameLabel}' tidak valid.";
+        }
+
+        if ((int)($file['size'] ?? 0) > $maxPhotoBytes) {
+            $kb = round(((int)$file['size']) / 1024);
+            return "Ukuran foto '{$fileNameLabel}' ({$kb} KB) melebihi batas maksimum 500 KB.";
         }
 
         $mimeMap = [
@@ -498,8 +581,6 @@ class LocationController
             'image/webp' => 'webp',
             'image/gif'  => 'gif',
             'image/avif' => 'avif',
-            'image/heic' => 'heic',
-            'image/heif' => 'heif',
         ];
 
         $mime = null;
@@ -518,7 +599,7 @@ class LocationController
         }
 
         if ($mime === null || !isset($mimeMap[$mime])) {
-            return 'Format gambar tidak didukung (' . htmlspecialchars((string)$mime) . '). Gunakan JPG, PNG, WebP, atau GIF.';
+            return "Format foto '{$fileNameLabel}' tidak didukung. Gunakan JPG, PNG, WebP, atau GIF.";
         }
 
         $ext = $mimeMap[$mime];
@@ -526,19 +607,18 @@ class LocationController
         $targetDir = dirname(__DIR__, 2) . '/public/uploads';
 
         if (!is_dir($targetDir) && !@mkdir($targetDir, 0775, true)) {
-            return 'Direktori public/uploads tidak dapat dibuat di server. Pastikan izin folder sudah diatur.';
+            return 'Direktori public/uploads tidak dapat dibuat di server.';
         }
-
         if (!is_writable($targetDir)) {
             @chmod($targetDir, 0775);
             if (!is_writable($targetDir)) {
-                return 'Folder public/uploads di server belum memiliki izin tulis (jalankan chown -R www-data:www-data public/uploads && chmod -R 775 public/uploads di VPS).';
+                return 'Folder public/uploads di server belum memiliki izin tulis.';
             }
         }
 
         $targetPath = $targetDir . '/' . $filename;
         if (!@move_uploaded_file($file['tmp_name'], $targetPath)) {
-            return 'Gagal memindahkan file gambar ke folder public/uploads. Periksa izin tulis folder di server.';
+            return "Gagal menyimpan foto '{$fileNameLabel}' ke server.";
         }
 
         @chmod($targetPath, 0664);
@@ -551,5 +631,99 @@ class LocationController
         ]);
 
         return null;
+    }
+
+    /**
+     * Uploads up to 2 videos per location, max 20 MB per video.
+     */
+    private function handleVideoUploads(int $locationId, array $fileBag): array
+    {
+        $maxVideosPerLocation = 2;
+        $maxVideoBytes = 20 * 1024 * 1024; // 20 MB
+        $existingCount = LocationMedia::countVideosByLocation($locationId);
+        $files = self::normalizeFileArray($fileBag);
+        $errors = [];
+
+        $allowedVideoMimes = [
+            'video/mp4' => 'mp4',
+            'video/webm' => 'webm',
+            'video/quicktime' => 'mov',
+            'video/x-m4v' => 'm4v',
+        ];
+
+        $targetDir = dirname(__DIR__, 2) . '/public/uploads/videos';
+        if (!is_dir($targetDir) && !@mkdir($targetDir, 0775, true)) {
+            return ['Direktori public/uploads/videos tidak dapat dibuat di server.'];
+        }
+        if (!is_writable($targetDir)) {
+            @chmod($targetDir, 0775);
+            if (!is_writable($targetDir)) {
+                return ['Folder public/uploads/videos belum memiliki izin tulis di server.'];
+            }
+        }
+
+        foreach ($files as $file) {
+            $nameLabel = htmlspecialchars((string)($file['name'] ?? 'video'));
+
+            if ($existingCount >= $maxVideosPerLocation) {
+                $errors[] = "Video '{$nameLabel}' dilewati: maksimal {$maxVideosPerLocation} video per tempat.";
+                continue;
+            }
+
+            $errCode = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+            if ($errCode !== UPLOAD_ERR_OK) {
+                $errors[] = match ($errCode) {
+                    UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => "Video '{$nameLabel}' melebihi batas unggah server (" . (ini_get('upload_max_filesize') ?: '20M') . ').',
+                    default => "Gagal mengunggah video '{$nameLabel}' (kode: {$errCode}).",
+                };
+                continue;
+            }
+
+            if (empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
+                $errors[] = "File video '{$nameLabel}' tidak valid.";
+                continue;
+            }
+
+            if ((int)($file['size'] ?? 0) > $maxVideoBytes) {
+                $mb = round(((int)$file['size']) / (1024 * 1024), 1);
+                $errors[] = "Ukuran video '{$nameLabel}' ({$mb} MB) melebihi batas maksimum 20 MB.";
+                continue;
+            }
+
+            $mime = null;
+            if (class_exists('\finfo')) {
+                $finfo = new \finfo(FILEINFO_MIME_TYPE);
+                $detected = $finfo->file($file['tmp_name']);
+                if (is_string($detected) && $detected !== '') {
+                    $mime = strtolower($detected);
+                }
+            }
+
+            if ($mime === null || !isset($allowedVideoMimes[$mime])) {
+                $errors[] = "Format video '{$nameLabel}' tidak didukung. Gunakan MP4, WebM, atau MOV.";
+                continue;
+            }
+
+            $ext = $allowedVideoMimes[$mime];
+            $filename = 'vid_' . $locationId . '_' . uniqid('', true) . '.' . $ext;
+            $targetPath = $targetDir . '/' . $filename;
+
+            if (!@move_uploaded_file($file['tmp_name'], $targetPath)) {
+                $errors[] = "Gagal menyimpan video '{$nameLabel}' ke server.";
+                continue;
+            }
+
+            @chmod($targetPath, 0664);
+
+            LocationMedia::create([
+                'location_id' => $locationId,
+                'media_type' => 'Video',
+                'media_url' => '/uploads/videos/' . $filename,
+                'file_path' => $filename,
+            ]);
+            $existingCount++;
+        }
+
+        return $errors;
     }
 }

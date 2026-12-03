@@ -3,11 +3,12 @@
 namespace App\Helpers;
 
 use App\Config\Database;
+use App\Models\SiteSetting;
 
 class Mailer
 {
     /**
-     * Sends an HTML email using SMTP (if MAIL_HOST is configured in .env)
+     * Sends an HTML email using SMTP (configured in Admin Dashboard Settings or .env)
      * or falls back to PHP's native mail() function.
      *
      * @return array{sent: bool, error: ?string}
@@ -16,17 +17,17 @@ class Mailer
     {
         Database::loadEnv();
 
-        $fromAddress = $_ENV['MAIL_FROM_ADDRESS'] ?? 'noreply@jalanyuk.kelautan.id';
-        $fromName = $_ENV['MAIL_FROM_NAME'] ?? 'Jalan Yuk!';
-        $smtpHost = trim((string)($_ENV['MAIL_HOST'] ?? ''));
+        $fromAddress = SiteSetting::get('mail_from_address', $_ENV['MAIL_FROM_ADDRESS'] ?? 'noreply@jalanyuk.kelautan.id');
+        $fromName = SiteSetting::get('mail_from_name', $_ENV['MAIL_FROM_NAME'] ?? 'Jalan Yuk!');
+        $smtpHost = trim((string)SiteSetting::get('mail_host', $_ENV['MAIL_HOST'] ?? ''));
 
         if ($smtpHost !== '') {
             return self::sendViaSmtp(
                 $smtpHost,
-                (int)($_ENV['MAIL_PORT'] ?? 587),
-                strtolower(trim((string)($_ENV['MAIL_ENCRYPTION'] ?? 'tls'))),
-                (string)($_ENV['MAIL_USERNAME'] ?? ''),
-                (string)($_ENV['MAIL_PASSWORD'] ?? ''),
+                (int)SiteSetting::get('mail_port', (string)($_ENV['MAIL_PORT'] ?? 587)),
+                strtolower(trim((string)SiteSetting::get('mail_encryption', $_ENV['MAIL_ENCRYPTION'] ?? 'tls'))),
+                (string)SiteSetting::get('mail_username', $_ENV['MAIL_USERNAME'] ?? ''),
+                (string)SiteSetting::get('mail_password', $_ENV['MAIL_PASSWORD'] ?? ''),
                 $fromAddress,
                 $fromName,
                 $toEmail,

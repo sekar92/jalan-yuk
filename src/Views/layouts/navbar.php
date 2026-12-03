@@ -1,21 +1,29 @@
 <?php
 use App\Helpers\Auth;
+use App\Models\SiteSetting;
 $currentUser = Auth::user();
 $flash = Auth::getFlash();
 $currentUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$currentFullUri = $_SERVER['REQUEST_URI'] ?? '/';
+$siteLogo = SiteSetting::get('site_logo');
+$siteName = SiteSetting::get('site_name', 'Jalan Yuk!');
 ?>
 
 <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         <!-- Logo -->
-        <a href="/" class="flex items-center gap-2 text-slate-900 font-extrabold text-xl tracking-tight group" aria-label="Jalan Yuk Beranda">
-            <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform duration-200">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path>
-                    <circle cx="12" cy="10" r="3"></circle>
-                </svg>
-            </div>
-            <span>Jalan<span class="text-blue-600">Yuk!</span></span>
+        <a href="/" class="flex items-center gap-2 text-slate-900 font-extrabold text-xl tracking-tight group shrink-0" aria-label="Jalan Yuk Beranda">
+            <?php if (!empty($siteLogo)): ?>
+                <img src="/uploads/site/<?= htmlspecialchars($siteLogo) ?>" alt="<?= htmlspecialchars($siteName) ?>" class="h-9 w-auto max-w-[140px] object-contain">
+            <?php else: ?>
+                <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform duration-200">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path>
+                        <circle cx="12" cy="10" r="3"></circle>
+                    </svg>
+                </div>
+                <span>Jalan<span class="text-blue-600">Yuk!</span></span>
+            <?php endif; ?>
         </a>
 
         <!-- Desktop Navigation -->
@@ -34,9 +42,13 @@ $currentUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
             </a>
 
             <?php if (Auth::isModerator() || Auth::isAdmin()): ?>
+                <a href="/dashboard" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors duration-150 <?= str_starts_with($currentUri, '/dashboard') ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50' ?>">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>
+                    <span>Dashboard</span>
+                </a>
                 <a href="/moderator/queue" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors duration-150 <?= $currentUri === '/moderator/queue' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50' ?>">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-                    <span>Kurasi Lokasi</span>
+                    <span>Kurasi</span>
                 </a>
             <?php endif; ?>
 
@@ -48,10 +60,13 @@ $currentUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
                         <svg class="dropdown-chevron w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     <div class="nav-dropdown-menu" role="menu">
+                        <a href="/dashboard" class="dropdown-item" role="menuitem">Dashboard &amp; Statistik</a>
+                        <a href="/dashboard/banners" class="dropdown-item" role="menuitem">Banner Tempat Pilihan</a>
                         <a href="/admin/users" class="dropdown-item" role="menuitem">Kelola Pengguna</a>
                         <a href="/admin/categories" class="dropdown-item" role="menuitem">Master Kategori</a>
                         <div class="h-px bg-slate-200 my-1"></div>
                         <a href="/admin/logs" class="dropdown-item" role="menuitem">Log Aktivitas Sistem</a>
+                        <a href="/dashboard/settings" class="dropdown-item" role="menuitem">Setting Logo &amp; Email</a>
                     </div>
                 </div>
             <?php endif; ?>
@@ -90,11 +105,11 @@ $currentUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
                             <svg class="dropdown-item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;min-width:16px;flex-shrink:0;" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                             <span>Tempat Saya</span>
                         </a>
-                        <?php if (Auth::isAdmin()): ?>
+                        <?php if (Auth::isModerator() || Auth::isAdmin()): ?>
                             <div class="h-px bg-slate-200 my-1"></div>
-                            <a href="/admin/logs" class="dropdown-item" role="menuitem">
-                                <svg class="dropdown-item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;min-width:16px;flex-shrink:0;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                                <span>Log Sistem</span>
+                            <a href="/dashboard" class="dropdown-item" role="menuitem">
+                                <svg class="dropdown-item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;min-width:16px;flex-shrink:0;" aria-hidden="true"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>
+                                <span>Dashboard Panel</span>
                             </a>
                         <?php endif; ?>
                         <div class="h-px bg-slate-200 my-1"></div>
@@ -105,7 +120,8 @@ $currentUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
                     </div>
                 </div>
             <?php else: ?>
-                <a href="/login" class="btn btn-ghost btn-sm">Masuk</a>
+                <?php $loginHref = Auth::sanitizeInternalUrl($currentFullUri) ? '/login?redirect=' . urlencode($currentFullUri) : '/login'; ?>
+                <a href="<?= htmlspecialchars($loginHref) ?>" class="btn btn-ghost btn-sm">Masuk</a>
                 <a href="/register" class="btn btn-primary btn-sm">Daftar</a>
             <?php endif; ?>
         </div>

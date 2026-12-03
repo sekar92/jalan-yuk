@@ -6,6 +6,7 @@ use App\Controllers\AdminController;
 use App\Controllers\ApiController;
 use App\Controllers\AuthController;
 use App\Controllers\CategoryController;
+use App\Controllers\DashboardController;
 use App\Controllers\HomeController;
 use App\Controllers\LocationController;
 use App\Controllers\MapController;
@@ -147,6 +148,40 @@ class App
         }
         if (preg_match('~^/locations/media/(\d+)/delete$~', $uri, $matches) && $method === 'POST') {
             (new LocationController())->deleteMedia((int)$matches[1]);
+            return;
+        }
+
+        // --- Unified Admin & Moderator Dashboard Routes ---
+        if ($uri === '/dashboard' && $isGet) {
+            (new DashboardController())->index();
+            return;
+        }
+        if ($uri === '/dashboard/banners' && $isGet) {
+            (new DashboardController())->banners();
+            return;
+        }
+        if ($uri === '/dashboard/banners' && $method === 'POST') {
+            (new DashboardController())->storeBanner();
+            return;
+        }
+        if (preg_match('~^/dashboard/banners/(\d+)/toggle$~', $uri, $matches) && $method === 'POST') {
+            (new DashboardController())->toggleBanner((int)$matches[1]);
+            return;
+        }
+        if (preg_match('~^/dashboard/banners/(\d+)/delete$~', $uri, $matches) && $method === 'POST') {
+            (new DashboardController())->deleteBanner((int)$matches[1]);
+            return;
+        }
+        if ($uri === '/dashboard/settings' && $isGet) {
+            (new DashboardController())->settings();
+            return;
+        }
+        if ($uri === '/dashboard/settings' && $method === 'POST') {
+            (new DashboardController())->saveSettings();
+            return;
+        }
+        if ($uri === '/dashboard/settings/test-email' && $method === 'POST') {
+            (new DashboardController())->testEmail();
             return;
         }
 

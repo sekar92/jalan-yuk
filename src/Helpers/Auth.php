@@ -295,4 +295,51 @@ class Auth
         }
         return null;
     }
+
+    public static function sanitizeInternalUrl(?string $url): ?string
+    {
+        if ($url === null) {
+            return null;
+        }
+        $url = trim($url);
+        if ($url === '' || !str_starts_with($url, '/') || str_starts_with($url, '//')) {
+            return null;
+        }
+        $path = parse_url($url, PHP_URL_PATH) ?: '';
+        if (in_array($path, ['/login', '/register', '/logout', '/forgot-password', '/reset-password'], true)) {
+            return null;
+        }
+        return $url;
+    }
+
+    public static function setIntendedUrl(?string $url): void
+    {
+        self::initSession();
+        $safe = self::sanitizeInternalUrl($url);
+        if ($safe !== null) {
+            $_SESSION['intended_url'] = $safe;
+        }
+    }
+
+    public static function pullIntendedUrl(string $default = '/'): string
+    {
+        self::initSession();
+        $url = $_SESSION['intended_url'] ?? null;
+        unset($_SESSION['intended_url']);
+        return self::sanitizeInternalUrl($url) ?? $default;
+    }
+
+    public static function redirectToLogin(?string $intendedUrl = null, ?string $message = null): void
+    {
+        $target = self::sanitizeInternalUrl($intendedUrl ?? ($_SERVER['REQUEST_URI'] ?? '/'));
+        if ($target !== null) {
+            self::setIntendedUrl($target);
+        }
+        if ($message !== null) {
+            self::setFlash('warning', $message);
+        }
+        $loginUrl = $target ? '/login?redirect=' . urlencode($target) : '/login';
+        header('Location: ' . $loginUrl);
+        exit;
+    }
 }

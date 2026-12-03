@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS `locations` (
 CREATE TABLE IF NOT EXISTS `location_media` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,
     `location_id` INT NOT NULL,
-    `media_type` ENUM('Image', 'TikTok', 'Instagram', 'YouTube', 'OtherLink') NOT NULL,
+    `media_type` ENUM('Image', 'Video', 'TikTok', 'Instagram', 'YouTube', 'OtherLink') NOT NULL,
     `media_url` VARCHAR(500) NOT NULL,
     `file_path` VARCHAR(255),
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -127,4 +127,25 @@ CREATE TABLE IF NOT EXISTS `activity_logs` (
     INDEX `idx_log_action` (`action`),
     INDEX `idx_log_created` (`created_at`),
     FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 10. Tabel site_settings (Pengaturan Logo, Email SMTP, Identitas Situs)
+CREATE TABLE IF NOT EXISTS `site_settings` (
+    `setting_key` VARCHAR(100) PRIMARY KEY,
+    `setting_value` TEXT NULL,
+    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 11. Tabel featured_banners (Banner Hero Tempat Terpilih / Dipromosikan)
+CREATE TABLE IF NOT EXISTS `featured_banners` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `location_id` INT NOT NULL,
+    `badge_text` VARCHAR(80) DEFAULT 'Tempat Pilihan',
+    `headline` VARCHAR(200) NULL,
+    `subheadline` TEXT NULL,
+    `custom_image_path` VARCHAR(255) NULL,
+    `sort_order` INT DEFAULT 0,
+    `is_active` TINYINT(1) DEFAULT 1,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (`location_id`) REFERENCES `locations`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

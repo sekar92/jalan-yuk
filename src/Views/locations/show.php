@@ -159,20 +159,70 @@ $embedSnippet = '<div style="border:1px solid #e2e8f0;border-radius:12px;padding
                 </section>
             <?php endif; ?>
 
-            <!-- Smart Media Embeds Section -->
+            <?php
+            $photoMedia = [];
+            $videoMedia = [];
+            $socialMedia = [];
+            foreach ($location['media'] ?? [] as $m) {
+                if ($m['media_type'] === 'Image') {
+                    $photoMedia[] = $m;
+                } elseif ($m['media_type'] === 'Video') {
+                    $videoMedia[] = $m;
+                } else {
+                    $socialMedia[] = $m;
+                }
+            }
+            ?>
+
+            <!-- Photo Gallery Section -->
+            <?php if (!empty($photoMedia)): ?>
+                <section class="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <h2 class="text-lg font-bold text-slate-900">Galeri Foto</h2>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700"><?= count($photoMedia) ?> foto</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <?php foreach ($photoMedia as $pm): ?>
+                            <?php $pSrc = !empty($pm['file_path']) ? '/uploads/' . $pm['file_path'] : $pm['media_url']; ?>
+                            <button type="button" class="group relative aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200 cursor-pointer btn-lightbox-photo" data-src="<?= htmlspecialchars($pSrc) ?>">
+                                <img src="<?= htmlspecialchars($pSrc) ?>" alt="Foto <?= htmlspecialchars($location['title']) ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+            <?php endif; ?>
+
+            <!-- Video Gallery Section -->
+            <?php if (!empty($videoMedia)): ?>
+                <section class="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <h2 class="text-lg font-bold text-slate-900">Galeri Video</h2>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700"><?= count($videoMedia) ?> video</span>
+                    </div>
+                    <div class="grid grid-cols-1 gap-4">
+                        <?php foreach ($videoMedia as $vm): ?>
+                            <div class="rounded-xl overflow-hidden border border-slate-200 bg-black">
+                                <?= MediaHelper::renderEmbed($vm) ?>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+            <?php endif; ?>
+
+            <!-- Smart Social Media Embeds Section -->
             <section class="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-5">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <h2 class="text-lg font-bold text-slate-900">Media & Review Terkait</h2>
+                    <h2 class="text-lg font-bold text-slate-900">Media Sosial & Review Terkait</h2>
                     <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
-                        <?= count($location['media']) ?> media tersemat
+                        <?= count($socialMedia) ?> tautan
                     </span>
                 </div>
 
-                <?php if (empty($location['media'])): ?>
-                    <p class="text-sm text-slate-500 py-4 text-center">Belum ada video atau foto media sosial yang disematkan untuk tempat ini.</p>
+                <?php if (empty($socialMedia)): ?>
+                    <p class="text-sm text-slate-500 py-4 text-center">Belum ada video atau tautan media sosial (TikTok, Instagram, YouTube) yang disematkan.</p>
                 <?php else: ?>
                     <div class="grid grid-cols-1 gap-6">
-                        <?php foreach ($location['media'] as $media): ?>
+                        <?php foreach ($socialMedia as $media): ?>
                             <div class="rounded-xl border border-slate-200 overflow-hidden bg-slate-50 shadow-xs">
                                 <div class="px-3.5 py-2 bg-white border-b border-slate-200 flex items-center justify-between">
                                     <span class="media-tag media-tag-<?= strtolower($media['media_type']) ?>">
@@ -187,6 +237,14 @@ $embedSnippet = '<div style="border:1px solid #e2e8f0;border-radius:12px;padding
                     </div>
                 <?php endif; ?>
             </section>
+
+            <!-- Photo Lightbox Dialog -->
+            <dialog id="photo-lightbox" class="p-0 bg-transparent max-w-4xl w-[95vw] rounded-2xl backdrop:bg-slate-900/80 backdrop:backdrop-blur-sm">
+                <div class="relative bg-slate-950 rounded-2xl overflow-hidden shadow-2xl">
+                    <button type="button" id="btn-close-lightbox" class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/60 text-white text-xl font-bold flex items-center justify-center hover:bg-black/80 cursor-pointer" aria-label="Tutup foto">&times;</button>
+                    <img id="lightbox-img" src="" alt="Pratinjau foto" class="w-full max-h-[85vh] object-contain">
+                </div>
+            </dialog>
 
             <!-- Share Link & Blog Embed Section -->
             <section class="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-4">
@@ -265,7 +323,7 @@ $embedSnippet = '<div style="border:1px solid #e2e8f0;border-radius:12px;padding
                 <?php else: ?>
                     <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-100 text-xs sm:text-sm text-blue-900 flex flex-wrap items-center justify-between gap-3">
                         <span>Ingin memberi skor bintang, Love, dan komentar?</span>
-                        <a href="/login" class="btn btn-primary btn-xs">Masuk Sekarang</a>
+                        <a href="/login?redirect=<?= urlencode('/locations/' . $location['id'] . '#reviews-section') ?>" class="btn btn-primary btn-xs">Masuk &amp; Beri Ulasan</a>
                     </div>
                 <?php endif; ?>
 

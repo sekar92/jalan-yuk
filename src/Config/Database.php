@@ -175,7 +175,7 @@ class Database
                 CREATE TABLE IF NOT EXISTS location_media (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     location_id INTEGER NOT NULL,
-                    media_type VARCHAR(20) NOT NULL CHECK(media_type IN ('Image', 'TikTok', 'Instagram', 'YouTube', 'OtherLink')),
+                    media_type VARCHAR(20) NOT NULL CHECK(media_type IN ('Image', 'Video', 'TikTok', 'Instagram', 'YouTube', 'OtherLink')),
                     media_url VARCHAR(500) NOT NULL,
                     file_path VARCHAR(255),
                     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -298,7 +298,48 @@ class Database
                     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS site_settings (
+                    setting_key VARCHAR(100) PRIMARY KEY,
+                    setting_value TEXT NULL,
+                    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                );
+
+                CREATE TABLE IF NOT EXISTS featured_banners (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    location_id INTEGER NOT NULL,
+                    badge_text VARCHAR(80) DEFAULT 'Tempat Pilihan',
+                    headline VARCHAR(200) NULL,
+                    subheadline TEXT NULL,
+                    custom_image_path VARCHAR(255) NULL,
+                    sort_order INTEGER DEFAULT 0,
+                    is_active INTEGER DEFAULT 1,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE
+                );
             ");
+
+            // Upgrade SQLite location_media CHECK constraint to allow 'Video' if created with older schema
+            $lmSql = (string)$pdo->query("SELECT sql FROM sqlite_master WHERE type='table' AND name='location_media'")->fetchColumn();
+            if ($lmSql !== '' && !str_contains($lmSql, "'Video'")) {
+                $pdo->exec("PRAGMA foreign_keys = OFF;");
+                $pdo->exec("
+                    CREATE TABLE location_media_new (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        location_id INTEGER NOT NULL,
+                        media_type VARCHAR(20) NOT NULL CHECK(media_type IN ('Image', 'Video', 'TikTok', 'Instagram', 'YouTube', 'OtherLink')),
+                        media_url VARCHAR(500) NOT NULL,
+                        file_path VARCHAR(255),
+                        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                        FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE
+                    );
+                    INSERT INTO location_media_new (id, location_id, media_type, media_url, file_path, created_at)
+                    SELECT id, location_id, media_type, media_url, file_path, created_at FROM location_media;
+                    DROP TABLE location_media;
+                    ALTER TABLE location_media_new RENAME TO location_media;
+                ");
+                $pdo->exec("PRAGMA foreign_keys = ON;");
+            }
         } else {
             $pdo->exec("
                 CREATE TABLE IF NOT EXISTS `location_reviews` (
@@ -360,7 +401,33 @@ class Database
                     INDEX `idx_log_created` (`created_at`),
                     FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+                CREATE TABLE IF NOT EXISTS `site_settings` (
+                    `setting_key` VARCHAR(100) PRIMARY KEY,
+                    `setting_value` TEXT NULL,
+                    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+                CREATE TABLE IF NOT EXISTS `featured_banners` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `location_id` INT NOT NULL,
+                    `badge_text` VARCHAR(80) DEFAULT 'Tempat Pilihan',
+                    `headline` VARCHAR(200) NULL,
+                    `subheadline` TEXT NULL,
+                    `custom_image_path` VARCHAR(255) NULL,
+                    `sort_order` INT DEFAULT 0,
+                    `is_active` TINYINT(1) DEFAULT 1,
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (`location_id`) REFERENCES `locations`(`id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             ");
+
+            // Ensure MySQL ENUM includes 'Video'
+            try {
+                $pdo->exec("ALTER TABLE `location_media` MODIFY COLUMN `media_type` ENUM('Image', 'Video', 'TikTok', 'Instagram', 'YouTube', 'OtherLink') NOT NULL");
+            } catch (PDOException $e) {
+                // Ignore if already modified
+            }
         }
     }
 

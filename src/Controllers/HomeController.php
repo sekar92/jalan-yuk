@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\Category;
+use App\Models\FeaturedBanner;
 use App\Models\Location;
 
 class HomeController
@@ -26,6 +27,7 @@ class HomeController
 
         $locations = Location::allPublished($filters);
         $categories = Category::all();
+        $featuredBanners = FeaturedBanner::allActive();
 
         require_once dirname(__DIR__) . '/Views/home/index.php';
     }

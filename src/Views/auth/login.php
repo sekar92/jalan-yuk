@@ -13,6 +13,9 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
         </header>
 
         <form action="/login" method="POST" class="space-y-4">
+            <?php if (!empty($redirectUrl)): ?>
+                <input type="hidden" name="redirect" value="<?= htmlspecialchars($redirectUrl) ?>">
+            <?php endif; ?>
             <div>
                 <label for="username_or_email" class="form-label required">Username atau Email</label>
                 <input type="text" name="username_or_email" id="username_or_email" class="form-control" placeholder="Masukkan username atau email" autocomplete="username" autocorrect="off" autocapitalize="none" required autofocus>

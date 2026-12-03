@@ -16,6 +16,10 @@ class AuthController
             header('Location: /');
             exit;
         }
+        if (!empty($_GET['redirect'])) {
+            Auth::setIntendedUrl((string)$_GET['redirect']);
+        }
+        $redirectUrl = Auth::sanitizeInternalUrl($_GET['redirect'] ?? ($_SESSION['intended_url'] ?? null));
         require_once dirname(__DIR__) . '/Views/auth/login.php';
     }
 
@@ -24,10 +28,12 @@ class AuthController
         $usernameOrEmail = trim($_POST['username_or_email'] ?? '');
         $password = $_POST['password'] ?? '';
         $remember = !empty($_POST['remember']);
+        $postRedirect = Auth::sanitizeInternalUrl($_POST['redirect'] ?? null);
 
         if (empty($usernameOrEmail) || empty($password)) {
             Auth::setFlash('danger', 'Username/Email dan Password wajib diisi.');
-            header('Location: /login');
+            $qs = $postRedirect ? '?redirect=' . urlencode($postRedirect) : '';
+            header('Location: /login' . $qs);
             exit;
         }
 
@@ -37,13 +43,15 @@ class AuthController
                 $suffix = $remember ? ' (Ingat Saya aktif)' : '';
                 ActivityLog::record('LOGIN', 'auth', (int)$u['id'], 'Berhasil masuk ke sistem' . $suffix, (int)$u['id'], $u['username']);
                 Auth::setFlash('success', 'Selamat datang kembali, ' . htmlspecialchars($u['username']) . '!');
-                header('Location: /');
+                $target = $postRedirect ?? Auth::pullIntendedUrl('/');
+                header('Location: ' . $target);
                 exit;
             }
 
             ActivityLog::record('LOGIN_FAILED', 'auth', null, 'Percobaan login gagal untuk: ' . $usernameOrEmail, null, $usernameOrEmail);
             Auth::setFlash('danger', 'Username/Email atau Password tidak valid.');
-            header('Location: /login');
+            $qs = $postRedirect ? '?redirect=' . urlencode($postRedirect) : '';
+            header('Location: /login' . $qs);
             exit;
         } catch (\Throwable $e) {
             error_log("[Login Error] " . $e->getMessage());
@@ -110,7 +118,8 @@ class AuthController
             Auth::login($username, $password, true);
             ActivityLog::record('REGISTER', 'user', $newId, 'Mendaftar akun baru sebagai Contributor', $newId, $username);
             Auth::setFlash('success', 'Akun berhasil dibuat! Selamat bergabung di Jalan Yuk!');
-            header('Location: /');
+            $target = Auth::pullIntendedUrl('/');
+            header('Location: ' . $target);
             exit;
         } catch (\PDOException $e) {
             Auth::setFlash('danger', 'Gagal mendaftar. Username atau email mungkin sudah terdaftar.');
