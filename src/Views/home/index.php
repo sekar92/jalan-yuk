@@ -9,65 +9,8 @@ $searchQuery = $_GET['q'] ?? '';
 ?>
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
-    <!-- Promoted / Featured Hero Banner Carousel (if configured in Dashboard) -->
-    <?php if (!empty($featuredBanners)): ?>
-        <section class="relative overflow-hidden rounded-3xl shadow-xl mb-6 bg-slate-900 text-white" id="featured-hero-carousel">
-            <?php foreach ($featuredBanners as $bIdx => $fb): ?>
-                <?php $fbImg = \App\Models\FeaturedBanner::resolveBannerImage($fb); ?>
-                <div class="featured-banner-slide relative min-h-[260px] sm:min-h-[320px] flex items-end <?= $bIdx === 0 ? '' : 'hidden' ?>" data-slide-index="<?= $bIdx ?>">
-                    <?php if ($fbImg): ?>
-                        <img src="<?= htmlspecialchars($fbImg) ?>" alt="<?= htmlspecialchars($fb['headline'] ?: $fb['location_title']) ?>" class="absolute inset-0 w-full h-full object-cover">
-                    <?php endif; ?>
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/55 to-slate-900/20"></div>
-                    <div class="relative z-10 p-6 sm:p-10 w-full flex flex-col md:flex-row md:items-end justify-between gap-4">
-                        <div class="max-w-2xl space-y-2">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-400 text-amber-950 shadow-sm">
-                                    ✨ <?= htmlspecialchars($fb['badge_text'] ?: 'Tempat Pilihan') ?>
-                                </span>
-                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/15 backdrop-blur-md text-white">
-                                    <?= htmlspecialchars($fb['category_name']) ?>
-                                </span>
-                            </div>
-                            <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-                                <?= htmlspecialchars($fb['headline'] ?: $fb['location_title']) ?>
-                            </h2>
-                            <p class="text-xs sm:text-sm text-slate-200 line-clamp-2">
-                                <?= htmlspecialchars($fb['subheadline'] ?: mb_strimwidth((string)$fb['location_description'], 0, 160, '...')) ?>
-                            </p>
-                            <div class="flex flex-wrap items-center gap-3 text-xs font-bold pt-1">
-                                <span class="text-amber-300">⭐ <?= number_format((float)$fb['avg_rating'], 1) ?></span>
-                                <span class="text-rose-300">❤️ <?= (int)$fb['like_count'] ?> Love</span>
-                                <?php if (!empty($fb['google_rating'])): ?>
-                                    <span class="text-slate-200">Google Maps: ⭐ <?= number_format((float)$fb['google_rating'], 1) ?></span>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                        <div class="shrink-0">
-                            <a href="/locations/<?= $fb['location_id'] ?>" class="btn btn-primary btn-lg shadow-lg">
-                                Jelajahi Tempat &rarr;
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            <?php endforeach; ?>
-
-            <?php if (count($featuredBanners) > 1): ?>
-                <div class="absolute top-4 right-4 z-20 flex items-center gap-1.5">
-                    <button type="button" id="banner-prev-btn" class="w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center text-sm font-bold cursor-pointer" aria-label="Banner sebelumnya">&lsaquo;</button>
-                    <button type="button" id="banner-next-btn" class="w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center text-sm font-bold cursor-pointer" aria-label="Banner berikutnya">&rsaquo;</button>
-                </div>
-                <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5">
-                    <?php foreach ($featuredBanners as $bIdx => $fb): ?>
-                        <button type="button" class="banner-dot w-2.5 h-2.5 rounded-full transition-all cursor-pointer <?= $bIdx === 0 ? 'bg-white w-6' : 'bg-white/40 hover:bg-white/70' ?>" data-dot-index="<?= $bIdx ?>" aria-label="Slide <?= $bIdx + 1 ?>"></button>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
-        </section>
-    <?php endif; ?>
-
     <!-- Hero Search Section -->
-    <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-800 text-white p-6 sm:p-12 shadow-xl mb-8">
+    <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-800 text-white p-6 sm:p-12 shadow-xl <?= !empty($featuredBanners) ? 'mb-6' : 'mb-8' ?>">
         <!-- Subtle decorative glow circles -->
         <div class="absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-white/5 pointer-events-none" aria-hidden="true"></div>
         <div class="absolute -left-16 -top-16 w-64 h-64 rounded-full bg-white/5 pointer-events-none" aria-hidden="true"></div>
@@ -123,6 +66,63 @@ $searchQuery = $_GET['q'] ?? '';
             </search>
         </div>
     </section>
+
+    <!-- Promoted / Featured Hero Banner Carousel (if configured in Dashboard) -->
+    <?php if (!empty($featuredBanners)): ?>
+        <section class="relative overflow-hidden rounded-3xl shadow-xl mb-8 bg-slate-900 text-white" id="featured-hero-carousel">
+            <?php foreach ($featuredBanners as $bIdx => $fb): ?>
+                <?php $fbImg = \App\Models\FeaturedBanner::resolveBannerImage($fb); ?>
+                <div class="featured-banner-slide relative min-h-[260px] sm:min-h-[320px] flex items-end <?= $bIdx === 0 ? '' : 'hidden' ?>" data-slide-index="<?= $bIdx ?>">
+                    <?php if ($fbImg): ?>
+                        <img src="<?= htmlspecialchars($fbImg) ?>" alt="<?= htmlspecialchars($fb['headline'] ?: $fb['location_title']) ?>" class="absolute inset-0 w-full h-full object-cover">
+                    <?php endif; ?>
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/55 to-slate-900/20"></div>
+                    <div class="relative z-10 p-6 sm:p-10 w-full flex flex-col md:flex-row md:items-end justify-between gap-4">
+                        <div class="max-w-2xl space-y-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-400 text-amber-950 shadow-sm">
+                                    ✨ <?= htmlspecialchars($fb['badge_text'] ?: 'Tempat Pilihan') ?>
+                                </span>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/15 backdrop-blur-md text-white">
+                                    <?= htmlspecialchars($fb['category_name']) ?>
+                                </span>
+                            </div>
+                            <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                                <?= htmlspecialchars($fb['headline'] ?: $fb['location_title']) ?>
+                            </h2>
+                            <p class="text-xs sm:text-sm text-slate-200 line-clamp-2">
+                                <?= htmlspecialchars($fb['subheadline'] ?: mb_strimwidth((string)$fb['location_description'], 0, 160, '...')) ?>
+                            </p>
+                            <div class="flex flex-wrap items-center gap-3 text-xs font-bold pt-1">
+                                <span class="text-amber-300">⭐ <?= number_format((float)$fb['avg_rating'], 1) ?></span>
+                                <span class="text-rose-300">❤️ <?= (int)$fb['like_count'] ?> Love</span>
+                                <?php if (!empty($fb['google_rating'])): ?>
+                                    <span class="text-slate-200">Google Maps: ⭐ <?= number_format((float)$fb['google_rating'], 1) ?></span>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                        <div class="shrink-0">
+                            <a href="/locations/<?= $fb['location_id'] ?>" class="btn btn-primary btn-lg shadow-lg">
+                                Jelajahi Tempat &rarr;
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+
+            <?php if (count($featuredBanners) > 1): ?>
+                <div class="absolute top-4 right-4 z-20 flex items-center gap-1.5">
+                    <button type="button" id="banner-prev-btn" class="w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center text-sm font-bold cursor-pointer" aria-label="Banner sebelumnya">&lsaquo;</button>
+                    <button type="button" id="banner-next-btn" class="w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center text-sm font-bold cursor-pointer" aria-label="Banner berikutnya">&rsaquo;</button>
+                </div>
+                <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5">
+                    <?php foreach ($featuredBanners as $bIdx => $fb): ?>
+                        <button type="button" class="banner-dot w-2.5 h-2.5 rounded-full transition-all cursor-pointer <?= $bIdx === 0 ? 'bg-white w-6' : 'bg-white/40 hover:bg-white/70' ?>" data-dot-index="<?= $bIdx ?>" aria-label="Slide <?= $bIdx + 1 ?>"></button>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
 
     <!-- Filter & Categories Bar -->
     <section class="space-y-4 mb-8">
