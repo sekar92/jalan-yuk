@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initGalleryUploads();
     initPhotoLightbox();
     initFeaturedCarousel();
+    initCookieNotice();
     registerServiceWorker();
 });
 
@@ -879,6 +880,27 @@ function initFeaturedCarousel() {
     dots.forEach((d, i) => d.addEventListener('click', () => showSlide(i)));
 
     setInterval(() => showSlide(current + 1), 6000);
+}
+
+function initCookieNotice() {
+    const banner = document.getElementById('cookie-notice-banner');
+    const acceptBtn = document.getElementById('btn-accept-cookies');
+    if (!banner || !acceptBtn) return;
+
+    const hasConsent = document.cookie.includes('jalanyuk_cookie_consent=1')
+        || (window.localStorage && localStorage.getItem('jalanyuk_cookie_consent') === '1');
+
+    if (!hasConsent) {
+        banner.classList.remove('hidden');
+    }
+
+    acceptBtn.addEventListener('click', () => {
+        try {
+            localStorage.setItem('jalanyuk_cookie_consent', '1');
+        } catch (_) {}
+        document.cookie = 'jalanyuk_cookie_consent=1; max-age=' + (180 * 86400) + '; path=/; SameSite=Lax';
+        banner.classList.add('hidden');
+    });
 }
 
 /* -------------------------------------------------------------

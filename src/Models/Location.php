@@ -29,6 +29,9 @@ class Location
 
     public static function resolveThumbnailSrc(array $loc): ?string
     {
+        if (!empty($loc['header_image_url'])) {
+            return $loc['header_image_url'];
+        }
         if (!empty($loc['thumbnail_path'])) {
             return '/uploads/' . $loc['thumbnail_path'];
         }
@@ -233,6 +236,10 @@ class Location
         if (array_key_exists('thumbnail_url', $data)) {
             $fields[] = 'thumbnail_url = :thumbnail_url';
             $params[':thumbnail_url'] = $data['thumbnail_url'];
+        }
+        if (array_key_exists('header_image_url', $data)) {
+            $fields[] = 'header_image_url = :header_image_url';
+            $params[':header_image_url'] = $data['header_image_url'];
         }
         if (isset($data['approval_status'])) {
             $fields[] = 'approval_status = :approval_status';

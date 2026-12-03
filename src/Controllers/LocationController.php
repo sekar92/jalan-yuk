@@ -285,8 +285,14 @@ class LocationController
             'visit_status' => in_array($visitStatus, ['Wishlist', 'Visited', 'Favorite']) ? $visitStatus : 'Wishlist',
         ];
 
-        if ((Auth::isAdmin() || Auth::isModerator()) && !empty($_POST['approval_status'])) {
-            $dataToUpdate['approval_status'] = $_POST['approval_status'];
+        if (Auth::isAdmin() || Auth::isModerator()) {
+            if (!empty($_POST['approval_status'])) {
+                $dataToUpdate['approval_status'] = $_POST['approval_status'];
+            }
+            if (array_key_exists('header_image_url', $_POST)) {
+                $chosenHeader = trim((string)$_POST['header_image_url']);
+                $dataToUpdate['header_image_url'] = $chosenHeader !== '' ? $chosenHeader : null;
+            }
         }
 
         Location::update($id, $dataToUpdate);

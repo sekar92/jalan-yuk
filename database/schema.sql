@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS `locations` (
     `google_rating` DECIMAL(2, 1) NULL,
     `google_reviews_count` INT NULL,
     `thumbnail_url` VARCHAR(500) NULL,
+    `header_image_url` VARCHAR(500) NULL,
     `visit_status` ENUM('Wishlist', 'Visited', 'Favorite') DEFAULT 'Wishlist',
     `approval_status` ENUM('Pending', 'Published', 'Rejected') DEFAULT 'Pending',
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

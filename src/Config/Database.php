@@ -236,6 +236,7 @@ class Database
             'google_rating'        => $driver === 'mysql' ? 'DECIMAL(2,1) NULL' : 'REAL',
             'google_reviews_count' => $driver === 'mysql' ? 'INT NULL' : 'INTEGER',
             'thumbnail_url'        => $driver === 'mysql' ? 'VARCHAR(500) NULL' : 'VARCHAR(500)',
+            'header_image_url'     => $driver === 'mysql' ? 'VARCHAR(500) NULL' : 'VARCHAR(500)',
         ];
 
         self::addMissingColumns($pdo, $driver, 'users', $userCols);

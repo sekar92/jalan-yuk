@@ -11,6 +11,7 @@ use App\Controllers\HomeController;
 use App\Controllers\LocationController;
 use App\Controllers\MapController;
 use App\Controllers\ModeratorController;
+use App\Controllers\PageController;
 use App\Controllers\ProfileController;
 use App\Helpers\Auth;
 
@@ -31,6 +32,22 @@ class App
         // --- Public & Home ---
         if ($uri === '/' && $isGet) {
             (new HomeController())->index();
+            return;
+        }
+        if ($uri === '/about' && $isGet) {
+            (new PageController())->about();
+            return;
+        }
+        if ($uri === '/contact' && $isGet) {
+            (new PageController())->contact();
+            return;
+        }
+        if ($uri === '/contact' && $method === 'POST') {
+            (new PageController())->submitContact();
+            return;
+        }
+        if ($uri === '/faq' && $isGet) {
+            (new PageController())->faq();
             return;
         }
 
@@ -182,6 +199,14 @@ class App
         }
         if ($uri === '/dashboard/settings/test-email' && $method === 'POST') {
             (new DashboardController())->testEmail();
+            return;
+        }
+        if ($uri === '/dashboard/pages' && $isGet) {
+            (new DashboardController())->pages();
+            return;
+        }
+        if ($uri === '/dashboard/pages' && $method === 'POST') {
+            (new DashboardController())->savePages();
             return;
         }
 

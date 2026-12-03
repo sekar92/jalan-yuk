@@ -11,16 +11,45 @@ $footerTagline = \App\Models\SiteSetting::get('site_tagline', 'Simpan, Kurasi, d
             </div>
             <p class="text-xs text-slate-500 mt-0.5"><?= htmlspecialchars($footerTagline) ?></p>
         </div>
-        <div class="flex flex-col sm:items-end gap-1">
-            <div class="flex items-center justify-center sm:justify-end gap-3 text-xs">
-                <a href="/categories" class="font-semibold text-slate-600 hover:text-blue-600 transition-colors">Peringkat Kategori</a>
+        <div class="flex flex-col sm:items-end gap-1.5">
+            <div class="flex flex-wrap items-center justify-center sm:justify-end gap-3 text-xs">
+                <a href="/categories" class="font-semibold text-slate-600 hover:text-blue-600 transition-colors">Peringkat</a>
                 <span class="text-slate-300">&bull;</span>
                 <a href="/map" class="font-semibold text-slate-600 hover:text-blue-600 transition-colors">Peta Master</a>
+                <span class="text-slate-300">&bull;</span>
+                <a href="/about" class="font-semibold text-slate-600 hover:text-blue-600 transition-colors">Tentang Kami</a>
+                <span class="text-slate-300">&bull;</span>
+                <a href="/faq" class="font-semibold text-slate-600 hover:text-blue-600 transition-colors">Bantuan / FAQ</a>
+                <span class="text-slate-300">&bull;</span>
+                <a href="/contact" class="font-semibold text-slate-600 hover:text-blue-600 transition-colors">Kontak</a>
             </div>
             <p class="text-[11px] text-slate-400">&copy; <?= date('Y') ?> <?= htmlspecialchars($footerSiteName) ?> Platform Kurasi Tempat &amp; Google Maps.</p>
         </div>
     </div>
 </footer>
+
+<?php
+$cookieEnabled = (\App\Models\SiteSetting::get('cookie_notice_enabled', '1')) !== '0';
+$cookieText = \App\Models\SiteSetting::get(
+    'cookie_notice_text',
+    'Jalan Yuk! menggunakan cookie fungsional serta menyematkan konten pihak ketiga dari Google Maps, TikTok, Instagram, dan YouTube yang dapat menempatkan cookie di browser Anda untuk pengalaman terbaik.'
+);
+?>
+<?php if ($cookieEnabled): ?>
+    <div id="cookie-notice-banner" class="hidden fixed bottom-20 md:bottom-4 left-4 right-4 md:left-auto md:right-6 md:max-w-md z-50 bg-slate-900/95 text-white backdrop-blur-md rounded-2xl p-4 shadow-2xl border border-slate-700/80" role="region" aria-label="Pemberitahuan Cookie">
+        <div class="flex items-start gap-3">
+            <span class="text-xl shrink-0" aria-hidden="true">🍪</span>
+            <div class="space-y-2.5 flex-1">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Pemberitahuan Cookie</div>
+                <p class="text-xs text-slate-200 leading-relaxed"><?= htmlspecialchars($cookieText) ?></p>
+                <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                    <button type="button" id="btn-accept-cookies" class="btn btn-primary btn-xs">Saya Mengerti</button>
+                    <a href="/about#kebijakan-cookie" class="text-[11px] font-semibold text-slate-300 hover:text-white underline">Pelajari Selengkapnya</a>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
 
 <!-- Bottom Navigation Bar for Mobile (PWA standard) -->
 <nav class="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-white/95 backdrop-blur-md border-t border-slate-200/80 z-40 flex items-center justify-around px-2 shadow-lg" aria-label="Navigasi Bawah Mobile">

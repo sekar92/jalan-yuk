@@ -66,6 +66,7 @@ $siteName = SiteSetting::get('site_name', 'Jalan Yuk!');
                         <a href="/admin/categories" class="dropdown-item" role="menuitem">Master Kategori</a>
                         <div class="h-px bg-slate-200 my-1"></div>
                         <a href="/admin/logs" class="dropdown-item" role="menuitem">Log Aktivitas Sistem</a>
+                        <a href="/dashboard/pages" class="dropdown-item" role="menuitem">Halaman Landing &amp; Cookie</a>
                         <a href="/dashboard/settings" class="dropdown-item" role="menuitem">Setting Logo &amp; Email</a>
                     </div>
                 </div>

@@ -285,6 +285,56 @@ class DashboardController
         exit;
     }
 
+    // --- Admin Landing Pages & Cookie Notice Settings ---
+
+    public function pages(): void
+    {
+        $this->ensureAdmin();
+        $settings = SiteSetting::all();
+        $faqs = PageController::parseFaqs($settings['faq_items'] ?? null);
+        require_once dirname(__DIR__) . '/Views/dashboard/pages.php';
+    }
+
+    public function savePages(): void
+    {
+        $this->ensureAdmin();
+
+        $faqQuestions = $_POST['faq_q'] ?? [];
+        $faqAnswers = $_POST['faq_a'] ?? [];
+        $faqList = [];
+        if (is_array($faqQuestions) && is_array($faqAnswers)) {
+            $count = count($faqQuestions);
+            for ($i = 0; $i < $count; $i++) {
+                $q = trim((string)($faqQuestions[$i] ?? ''));
+                $a = trim((string)($faqAnswers[$i] ?? ''));
+                if ($q !== '' && $a !== '') {
+                    $faqList[] = ['q' => $q, 'a' => $a];
+                }
+            }
+        }
+
+        SiteSetting::setMany([
+            'about_title'          => trim($_POST['about_title'] ?? 'Tentang Jalan Yuk!'),
+            'about_body'           => trim($_POST['about_body'] ?? ''),
+            'about_manager'        => trim($_POST['about_manager'] ?? ''),
+            'contact_email'        => trim($_POST['contact_email'] ?? 'kontak@kelautan.id'),
+            'contact_manager'      => trim($_POST['contact_manager'] ?? 'Tim Pengelola Jalan Yuk!'),
+            'contact_address'      => trim($_POST['contact_address'] ?? ''),
+            'contact_phone'        => trim($_POST['contact_phone'] ?? ''),
+            'contact_intro'        => trim($_POST['contact_intro'] ?? ''),
+            'faq_title'            => trim($_POST['faq_title'] ?? 'Pusat Bantuan & FAQ'),
+            'faq_intro'            => trim($_POST['faq_intro'] ?? ''),
+            'faq_items'            => !empty($faqList) ? json_encode($faqList, JSON_UNESCAPED_UNICODE) : '',
+            'cookie_notice_enabled'=> !empty($_POST['cookie_notice_enabled']) ? '1' : '0',
+            'cookie_notice_text'   => trim($_POST['cookie_notice_text'] ?? ''),
+        ]);
+
+        ActivityLog::record('PAGES_UPDATE', 'settings', null, 'Admin memperbarui konten Halaman Landing (About, Contact, FAQ & Cookie Notice)');
+        Auth::setFlash('success', 'Pengaturan Halaman Landing & Pemberitahuan Cookie berhasil disimpan!');
+        header('Location: /dashboard/pages');
+        exit;
+    }
+
     /**
      * @return array{0: ?string, 1: ?string}
      */

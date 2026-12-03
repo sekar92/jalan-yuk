@@ -131,6 +131,83 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                     </div>
                 <?php endif; ?>
 
+                <?php if (Auth::isAdmin() || Auth::isModerator()): ?>
+                    <?php
+                    // Build selectable header image candidates: Social Thumbnail + Gallery Photos
+                    $headerCandidates = [];
+                    if (!empty($location['thumbnail_url'])) {
+                        $headerCandidates[] = [
+                            'url' => $location['thumbnail_url'],
+                            'label' => 'Thumbnail Sosmed',
+                            'badge' => 'Sosmed',
+                        ];
+                    }
+                    // Also check YouTube media items if thumbnail_url wasn't saved yet
+                    foreach ($location['media'] ?? [] as $mItem) {
+                        if ($mItem['media_type'] === 'YouTube') {
+                            $ytId = \App\Helpers\MediaHelper::extractYouTubeId($mItem['media_url']);
+                            if ($ytId) {
+                                $ytThumb = "https://i.ytimg.com/vi/{$ytId}/hqdefault.jpg";
+                                $exists = false;
+                                foreach ($headerCandidates as $hc) {
+                                    if ($hc['url'] === $ytThumb) { $exists = true; break; }
+                                }
+                                if (!$exists) {
+                                    $headerCandidates[] = [
+                                        'url' => $ytThumb,
+                                        'label' => 'Thumbnail YouTube',
+                                        'badge' => 'YouTube',
+                                    ];
+                                }
+                            }
+                        } elseif ($mItem['media_type'] === 'Image') {
+                            $imgSrc = !empty($mItem['file_path']) ? '/uploads/' . $mItem['file_path'] : $mItem['media_url'];
+                            $headerCandidates[] = [
+                                'url' => $imgSrc,
+                                'label' => 'Foto Galeri #' . $mItem['id'],
+                                'badge' => 'Galeri',
+                            ];
+                        }
+                    }
+                    $selectedHeader = $location['header_image_url'] ?? '';
+                    ?>
+                    <div class="pt-3 border-t border-slate-200/70 space-y-2.5">
+                        <div>
+                            <label class="form-label !mb-0.5">Pilih Gambar Header / Sampul Lokasi (Admin &amp; Moderator)</label>
+                            <small class="form-hint !mt-0">Tentukan gambar utama yang tampil di header halaman tempat &amp; kartu beranda (bisa dari Thumbnail Sosmed atau Galeri Foto).</small>
+                        </div>
+
+                        <?php if (empty($headerCandidates)): ?>
+                            <p class="text-xs text-slate-500 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5">Belum ada foto galeri atau thumbnail sosmed pada lokasi ini. Unggah foto atau tambahkan link sosmed terlebih dahulu.</p>
+                        <?php else: ?>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                <!-- Default Auto Option -->
+                                <label class="cursor-pointer block">
+                                    <input type="radio" name="header_image_url" value="" class="peer sr-only" <?= $selectedHeader === '' ? 'checked' : '' ?>>
+                                    <div class="h-full rounded-xl border-2 border-slate-200 bg-white p-2.5 flex flex-col items-center justify-center text-center transition-all peer-checked:border-blue-600 peer-checked:bg-blue-50/50 peer-checked:ring-2 peer-checked:ring-blue-500/20">
+                                        <span class="text-xl mb-1">✨</span>
+                                        <span class="text-xs font-bold text-slate-800">Otomatis</span>
+                                        <span class="text-[10px] text-slate-500">Foto terbaru / sosmed</span>
+                                    </div>
+                                </label>
+
+                                <?php foreach ($headerCandidates as $hc): ?>
+                                    <label class="cursor-pointer block">
+                                        <input type="radio" name="header_image_url" value="<?= htmlspecialchars($hc['url']) ?>" class="peer sr-only" <?= $selectedHeader === $hc['url'] ? 'checked' : '' ?>>
+                                        <div class="rounded-xl border-2 border-slate-200 bg-white overflow-hidden transition-all peer-checked:border-blue-600 peer-checked:ring-2 peer-checked:ring-blue-500/20">
+                                            <div class="relative h-20 bg-slate-100">
+                                                <img src="<?= htmlspecialchars($hc['url']) ?>" alt="<?= htmlspecialchars($hc['label']) ?>" class="w-full h-full object-cover">
+                                                <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[10px] font-bold"><?= htmlspecialchars($hc['badge']) ?></span>
+                                            </div>
+                                            <div class="px-2 py-1.5 text-[11px] font-semibold text-slate-700 truncate"><?= htmlspecialchars($hc['label']) ?></div>
+                                        </div>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+
                 <div>
                     <label for="new_media_url" class="form-label">Tambah Tautan Media Baru (TikTok, Instagram, YouTube)</label>
                     <input type="url" name="new_media_url" id="new_media_url" class="form-control social-media-url-input" placeholder="https://www.tiktok.com/@... atau https://youtu.be/...">

@@ -11,6 +11,7 @@ $navItems = [
     ['href' => '/admin/users',       'label' => 'Kelola Pengguna',       'icon' => '👥', 'adminOnly' => true],
     ['href' => '/admin/categories',  'label' => 'Master Kategori',       'icon' => '🏷️', 'adminOnly' => true],
     ['href' => '/admin/logs',        'label' => 'Log Aktivitas Sistem',  'icon' => '📜', 'adminOnly' => true],
+    ['href' => '/dashboard/pages',   'label' => 'Halaman Landing & Cookie','icon' => '📄', 'adminOnly' => true],
     ['href' => '/dashboard/settings','label' => 'Setting Logo & Email',  'icon' => '⚙️', 'adminOnly' => true],
     ['href' => '/profile/edit',      'label' => 'Profil Saya',           'icon' => '👤', 'adminOnly' => false],
 ];
