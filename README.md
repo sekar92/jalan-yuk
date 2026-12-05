@@ -1,6 +1,6 @@
 # Jalan Yuk! 📍
 
-[![Version](https://img.shields.io/badge/version-2.3.0-2563eb.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.3.1-2563eb.svg)](CHANGELOG.md)
 [![Ecosystem](https://img.shields.io/badge/Kelautan.ID-Portal%20Maritim%20Indonesia-0ea5e9.svg)](https://kelautan.id)
 
 Aplikasi web responsif dan PWA-ready untuk penanda lokasi, kurasi tempat wisata/kuliner/servis, manajemen tautan Google Maps, serta embed review media sosial (TikTok, Instagram, YouTube) berbasis **PHP & MySQL** (dengan SQLite fallback).
@@ -14,13 +14,14 @@ Aplikasi web responsif dan PWA-ready untuk penanda lokasi, kurasi tempat wisata/
 
 1. **Manajemen Lokasi, Koordinat & Peta Interaktif:**
    - **Input Link Maps & Tombol Paste:** Mendukung URL Google Maps standar maupun shortlink (`maps.app.goo.gl`, `goo.gl/maps`) lengkap dengan tombol *Paste* cepat.
-   - **Auto-Extract Coordinates & Rating:** Deteksi otomatis *Latitude*, *Longitude*, serta rating Google Maps langsung via backend PHP.
+   - **Auto-Extract Koordinat, Rating & Nama Tempat:** Deteksi otomatis *Latitude*, *Longitude*, rating Google Maps, serta isi otomatis **Nama Tempat** dari tautan Google Maps via backend PHP.
    - **Master Map View (`/map`):** Peta interaktif gabungan berbasis **Leaflet.js**, filter kategori, status kunjungan, dan sidebar daftar tempat yang selalu tersinkronisasi real-time.
 
 2. **Pengayaan Konten & Galeri Media:**
    - **Smart Embed & Auto-Thumbnail Sosmed:** Embed video TikTok, Instagram, dan YouTube sekaligus mengambil thumbnail otomatis dari tautan media sosial.
    - **Galeri Foto & Video:** Upload multi-foto (maks. 500 KB/foto dengan kompresi otomatis di browser) lengkap dengan lightbox, serta maksimal 2 video (maks. 20 MB/video).
-   - **Banner Hero Tempat Pilihan:** Carousel tempat unggulan di Beranda yang dapat dikelola dari Dashboard.
+   - **Banner Hero Tempat Pilihan:** Carousel tempat unggulan di Beranda yang dapat dikelola dari Dashboard dengan dropdown bertingkat (**Kategori &rarr; Tempat Terpublikasi**).
+   - **Edit Lokasi Bebas Reload:** Penghapusan media/link sosmed berjalan via AJAX sehingga teks ulasan yang belum disimpan tidak hilang.
 
 3. **Komunitas, Ulasan, Profil Kurator & Jelajah:**
    - **Rating Bintang, Love & Peringkat Kategori (`/categories`):** Skor bintang 1–5, tombol Love AJAX, dan papan peringkat tempat per kategori.
@@ -31,7 +32,7 @@ Aplikasi web responsif dan PWA-ready untuk penanda lokasi, kurasi tempat wisata/
 4. **Dashboard Admin, Moderator & RBAC:**
    - **Dashboard Terpadu (`/dashboard`):** Statistik lokasi, kategori, kurator teraktif, pengaturan logo & email SMTP, manajemen banner, serta halaman publik dinamis (`/about`, `/contact`, `/faq`, dan *Cookie Notice*).
    - **Mobile Hamburger Navigation Drawer:** Drawer navigasi lengkap ramah ponsel untuk seluruh menu Admin & Moderator.
-   - **Checklist, Aksi Massal & Paginasi Tabel:** Seluruh tabel admin mendukung seleksi massal (Hapus Massal, Ubah Role, ACC/Tolak) dan paginasi 10 item/halaman.
+   - **Filter, Checklist, Aksi Massal & Paginasi Tabel:** Seluruh tabel admin mendukung seleksi massal (Hapus Massal, Ubah Role, ACC/Pending/Tolak), ubah status cepat per baris, filter status/kategori/role, dan paginasi 10 item/halaman.
    - **Keamanan & Log Sistem (`/admin/logs`):** *Remember Me*, pemulihan lupa password via email, *smart return-URL redirect* saat login, dan log aktivitas sistem.
 
 5. **PWA-Ready & Technical SEO:**

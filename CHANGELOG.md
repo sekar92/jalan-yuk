@@ -4,6 +4,18 @@ Seluruh catatan pembaruan resmi aplikasi **Jalan Yuk!** (`https://jalanyuk.kelau
 
 ---
 
+## [2.3.1] — 2026-12-05
+
+### Ditambahkan & Diperbaiki
+- **Isi Otomatis Nama Tempat dari Google Maps:** Saat menempel/mengekstrak link Google Maps, kolom **Nama Tempat** otomatis terisi dari URL/embed Google Maps apabila masih kosong.
+- **Filter & Ubah Status Cepat Tabel Admin:**
+  - Tabel **Kurasi Lokasi** kini dilengkapi filter berdasarkan **Status Kurasi** (`Pending`, `Published`, `Rejected`) dan **Kategori**, tombol ubah status cepat per baris, serta opsi aksi massal **`Kembalikan ke Pending`**.
+  - Tabel **Kelola Pengguna** dilengkapi filter berdasarkan **Role** (`Admin`, `Moderator`, `Contributor`).
+- **Hapus Media AJAX di Edit Lokasi:** Penghapusan foto, video, atau link sosmed kini berjalan secara AJAX tanpa me-reload halaman sehingga ketikan **Deskripsi/Ulasan** dan **Catatan Personal** yang belum disimpan tetap aman.
+- **Dropdown Bertingkat Banner Hero:** Pengaturan **Banner Hero Tempat Terpilih** (`/dashboard/banners`) kini menggunakan dropdown bertingkat **Pilih Kategori &rarr; Pilih Tempat Terpublikasi** agar tetap ringkas meskipun jumlah tempat sudah banyak.
+
+---
+
 ## [2.3.0] — 2026-12-05
 
 ### Ditambahkan
