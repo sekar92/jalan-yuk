@@ -24,6 +24,7 @@ class ApiController
             'success' => $result['latitude'] !== null && $result['longitude'] !== null,
             'latitude' => $result['latitude'],
             'longitude' => $result['longitude'],
+            'place_name' => $result['place_name'] ?? null,
             'google_rating' => $result['google_rating'] ?? null,
             'google_reviews_count' => $result['google_reviews_count'] ?? null,
             'resolved_url' => $result['resolved_url'],

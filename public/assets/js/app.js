@@ -491,16 +491,21 @@ function initCoordinateExtractor() {
 
                 const gRatingInput = document.getElementById('google_rating');
                 const gReviewsInput = document.getElementById('google_reviews_count');
+                const titleInput = document.getElementById('title');
                 if (gRatingInput && data.google_rating !== null && data.google_rating !== undefined) {
                     gRatingInput.value = data.google_rating;
                 }
                 if (gReviewsInput && data.google_reviews_count !== null && data.google_reviews_count !== undefined) {
                     gReviewsInput.value = data.google_reviews_count;
                 }
+                if (titleInput && data.place_name && !titleInput.value.trim()) {
+                    titleInput.value = data.place_name;
+                }
 
                 if (hint) {
+                    const pInfo = data.place_name ? ` | 📍 ${data.place_name}` : '';
                     const gInfo = data.google_rating ? ` | Google Maps: ⭐ ${data.google_rating}` : '';
-                    hint.textContent = `✓ Koordinat berhasil terdeteksi: ${data.latitude}, ${data.longitude}${gInfo}`;
+                    hint.textContent = `✓ Koordinat berhasil terdeteksi: ${data.latitude}, ${data.longitude}${pInfo}${gInfo}`;
                     hint.style.color = 'var(--success-dark)';
                 }
             } else {

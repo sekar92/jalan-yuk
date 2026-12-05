@@ -42,17 +42,21 @@ class MapsHelper
         $coords = self::parseCoordsFromString($resolvedUrl) ?? self::parseCoordsFromString($cleanUrl);
 
         // 3. Also query lightweight Google Maps Embed payload to resolve coordinates (when missing)
-        //    and extract Google Maps rating & review count whenever available.
+        //    and extract Google Maps rating, review count, and place name whenever available.
         $embedMeta = self::resolveViaGoogleEmbed($resolvedUrl);
         $lat = $coords['lat'] ?? ($embedMeta['lat'] ?? null);
         $lng = $coords['lng'] ?? ($embedMeta['lng'] ?? null);
         $googleRating = $embedMeta['google_rating'] ?? null;
         $googleReviewsCount = $embedMeta['google_reviews_count'] ?? null;
+        $placeName = self::extractPlaceNameFromUrl($resolvedUrl)
+            ?? ($embedMeta['place_name'] ?? null)
+            ?? self::extractPlaceNameFromUrl($cleanUrl);
 
         if ($lat !== null && $lng !== null) {
             return [
                 'latitude' => $lat,
                 'longitude' => $lng,
+                'place_name' => $placeName,
                 'google_rating' => $googleRating,
                 'google_reviews_count' => $googleReviewsCount,
                 'resolved_url' => $resolvedUrl,
@@ -63,11 +67,54 @@ class MapsHelper
         return [
             'latitude' => null,
             'longitude' => null,
+            'place_name' => $placeName,
             'google_rating' => $googleRating,
             'google_reviews_count' => $googleReviewsCount,
             'resolved_url' => $resolvedUrl,
             'error' => 'Koordinat tidak ditemukan secara otomatis dari URL. Anda dapat memasukkan Latitude dan Longitude secara manual.'
         ];
+    }
+
+    /**
+     * Extracts a human-readable place name from Google Maps URL path or query parameters.
+     */
+    public static function extractPlaceNameFromUrl(string $url): ?string
+    {
+        if (preg_match('~/maps/(?:place|search)/([^/?#]+)~i', $url, $m)) {
+            $name = trim(rawurldecode(str_replace('+', ' ', $m[1])));
+            if (self::isUsablePlaceName($name)) {
+                return mb_strimwidth($name, 0, 150, '');
+            }
+        }
+
+        $queryStr = parse_url($url, PHP_URL_QUERY);
+        if ($queryStr) {
+            parse_str($queryStr, $queryParams);
+            $qVal = trim((string)($queryParams['q'] ?? $queryParams['query'] ?? ''));
+            if ($qVal !== '' && !str_starts_with($qVal, 'http') && !str_starts_with($qVal, 'loc:')) {
+                if (self::isUsablePlaceName($qVal)) {
+                    return mb_strimwidth($qVal, 0, 150, '');
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static function isUsablePlaceName(string $name): bool
+    {
+        if ($name === '' || str_starts_with($name, 'data=')) {
+            return false;
+        }
+        // Reject raw decimal coordinates like "-6.2088, 106.8456"
+        if (preg_match('~^-?\d{1,2}(?:\.\d+)?\s*,\s*-?\d{1,3}(?:\.\d+)?$~', $name)) {
+            return false;
+        }
+        // Reject DMS coordinates like 6°12'31.7"S 106°50'44.2"E
+        if (preg_match('~^\d{1,3}°\d{1,2}\'\d~u', $name)) {
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -299,9 +346,19 @@ class MapsHelper
             }
         }
 
+        // Extract place name from embed HTML if present
+        $placeName = null;
+        if (preg_match('~class="place-name"[^>]*>([^<]+)<~i', $html, $pm)) {
+            $candName = trim(html_entity_decode($pm[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            if (self::isUsablePlaceName($candName)) {
+                $placeName = mb_strimwidth($candName, 0, 150, '');
+            }
+        }
+
         return [
             'lat' => $lat,
             'lng' => $lng,
+            'place_name' => $placeName,
             'google_rating' => $googleRating,
             'google_reviews_count' => $googleReviewsCount,
         ];
