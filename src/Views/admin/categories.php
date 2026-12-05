@@ -21,50 +21,77 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
         </div>
     </div>
 
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden" data-bulk-table>
+        <form id="bulk-form-categories" action="/admin/categories/bulk-action" method="POST" data-bulk-form class="px-4 sm:px-5 py-3 bg-slate-50/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <input type="hidden" name="page" value="<?= (int)($currentPage ?? 1) ?>">
+            <div class="flex items-center gap-2 text-xs text-slate-600">
+                <span class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-slate-200 text-slate-700 font-bold" data-bulk-count>0</span>
+                <span>kategori dipilih di halaman ini</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <select name="bulk_action" class="form-select text-xs py-1.5 w-auto min-w-[160px]" data-bulk-action-select required>
+                    <option value="">-- Pilih Aksi Massal --</option>
+                    <option value="delete" data-confirm="Hapus semua kategori yang dipilih? Kategori yang masih memiliki lokasi akan dilewati.">Hapus Terpilih</option>
+                </select>
+                <button type="submit" class="btn btn-danger-outline btn-xs" data-bulk-submit disabled>Terapkan</button>
+            </div>
+        </form>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm border-collapse">
                 <thead>
                     <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
-                        <th class="px-5 py-3.5">ID</th>
-                        <th class="px-5 py-3.5">Nama Kategori</th>
-                        <th class="px-5 py-3.5">Slug</th>
-                        <th class="px-5 py-3.5">Deskripsi</th>
-                        <th class="px-5 py-3.5">Dibuat</th>
+                        <th class="pl-5 pr-2 py-3.5 w-10">
+                            <input type="checkbox" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" data-bulk-select-all aria-label="Pilih semua kategori di halaman ini">
+                        </th>
+                        <th class="px-4 py-3.5">ID</th>
+                        <th class="px-4 py-3.5">Nama Kategori</th>
+                        <th class="px-4 py-3.5">Slug</th>
+                        <th class="px-4 py-3.5">Deskripsi</th>
+                        <th class="px-4 py-3.5">Dibuat</th>
                         <th class="px-5 py-3.5 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                    <?php foreach ($categories as $cat): ?>
-                        <tr class="hover:bg-slate-50/60 transition-colors">
-                            <td class="px-5 py-4 text-xs font-mono text-slate-500">#<?= $cat['id'] ?></td>
-                            <td class="px-5 py-4 font-bold text-slate-900"><?= htmlspecialchars($cat['name']) ?></td>
-                            <td class="px-5 py-4"><code class="text-xs font-mono px-2 py-1 bg-slate-100 text-slate-700 rounded"><?= htmlspecialchars($cat['slug']) ?></code></td>
-                            <td class="px-5 py-4 text-xs text-slate-600 max-w-xs truncate"><?= htmlspecialchars($cat['description'] ?? '-') ?></td>
-                            <td class="px-5 py-4 text-xs text-slate-500"><?= date('d M Y', strtotime($cat['created_at'])) ?></td>
-                            <td class="px-5 py-4 text-right">
-                                <div class="inline-flex items-center gap-1.5">
-                                    <button 
-                                        type="button" 
-                                        class="btn btn-outline btn-xs btn-edit-category"
-                                        data-id="<?= $cat['id'] ?>"
-                                        data-name="<?= htmlspecialchars($cat['name'], ENT_QUOTES) ?>"
-                                        data-slug="<?= htmlspecialchars($cat['slug'], ENT_QUOTES) ?>"
-                                        data-description="<?= htmlspecialchars($cat['description'] ?? '', ENT_QUOTES) ?>"
-                                    >
-                                        Edit
-                                    </button>
-
-                                    <form action="/admin/categories/<?= $cat['id'] ?>/delete" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus kategori ini?');">
-                                        <button type="submit" class="btn btn-danger-outline btn-xs">Hapus</button>
-                                    </form>
-                                </div>
-                            </td>
+                    <?php if (empty($categories)): ?>
+                        <tr>
+                            <td colspan="7" class="px-5 py-10 text-center text-slate-400 text-sm">Belum ada kategori.</td>
                         </tr>
-                    <?php endforeach; ?>
+                    <?php else: ?>
+                        <?php foreach ($categories as $cat): ?>
+                            <tr class="hover:bg-slate-50/60 transition-colors">
+                                <td class="pl-5 pr-2 py-4">
+                                    <input type="checkbox" name="ids[]" value="<?= $cat['id'] ?>" form="bulk-form-categories" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" data-bulk-checkbox aria-label="Pilih kategori <?= htmlspecialchars($cat['name']) ?>">
+                                </td>
+                                <td class="px-4 py-4 text-xs font-mono text-slate-500">#<?= $cat['id'] ?></td>
+                                <td class="px-4 py-4 font-bold text-slate-900"><?= htmlspecialchars($cat['name']) ?></td>
+                                <td class="px-4 py-4"><code class="text-xs font-mono px-2 py-1 bg-slate-100 text-slate-700 rounded"><?= htmlspecialchars($cat['slug']) ?></code></td>
+                                <td class="px-4 py-4 text-xs text-slate-600 max-w-xs truncate"><?= htmlspecialchars($cat['description'] ?? '-') ?></td>
+                                <td class="px-4 py-4 text-xs text-slate-500"><?= date('d M Y', strtotime($cat['created_at'])) ?></td>
+                                <td class="px-5 py-4 text-right">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <button 
+                                            type="button" 
+                                            class="btn btn-outline btn-xs btn-edit-category"
+                                            data-id="<?= $cat['id'] ?>"
+                                            data-name="<?= htmlspecialchars($cat['name'], ENT_QUOTES) ?>"
+                                            data-slug="<?= htmlspecialchars($cat['slug'], ENT_QUOTES) ?>"
+                                            data-description="<?= htmlspecialchars($cat['description'] ?? '', ENT_QUOTES) ?>"
+                                        >
+                                            Edit
+                                        </button>
+
+                                        <form action="/admin/categories/<?= $cat['id'] ?>/delete" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus kategori ini?');">
+                                            <button type="submit" class="btn btn-danger-outline btn-xs">Hapus</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
                 </tbody>
             </table>
         </div>
+        <?php require dirname(__DIR__) . '/dashboard/_table_pagination.php'; ?>
     </div>
         </div>
     </div>

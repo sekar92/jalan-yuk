@@ -99,48 +99,77 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
             <span>📋</span> Semua Riwayat Kiriman Lokasi
         </h2>
 
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden" data-bulk-table>
+            <form id="bulk-form-locations" action="/moderator/bulk-action" method="POST" data-bulk-form class="px-4 sm:px-5 py-3 bg-slate-50/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <input type="hidden" name="page" value="<?= (int)($currentPage ?? 1) ?>">
+                <div class="flex items-center gap-2 text-xs text-slate-600">
+                    <span class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-slate-200 text-slate-700 font-bold" data-bulk-count>0</span>
+                    <span>lokasi dipilih di halaman ini</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select name="bulk_action" class="form-select text-xs py-1.5 w-auto min-w-[185px]" data-bulk-action-select required>
+                        <option value="">-- Pilih Aksi Massal --</option>
+                        <option value="approve">✓ Setujui (ACC) Terpilih</option>
+                        <option value="reject" data-confirm="Tandai semua lokasi yang dipilih sebagai Ditolak (Rejected)?">✕ Tolak (Reject) Terpilih</option>
+                        <option value="delete" data-confirm="Hapus permanen semua lokasi yang dipilih beserta medianya?">🗑 Hapus Permanen Terpilih</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-xs" data-bulk-submit disabled>Terapkan</button>
+                </div>
+            </form>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm border-collapse">
                     <thead>
                         <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
-                            <th class="px-5 py-3.5">ID</th>
-                            <th class="px-5 py-3.5">Nama Tempat</th>
-                            <th class="px-5 py-3.5">Author</th>
-                            <th class="px-5 py-3.5">Kategori</th>
-                            <th class="px-5 py-3.5">Status Kurasi</th>
-                            <th class="px-5 py-3.5">Tanggal</th>
+                            <th class="pl-5 pr-2 py-3.5 w-10">
+                                <input type="checkbox" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" data-bulk-select-all aria-label="Pilih semua lokasi di halaman ini">
+                            </th>
+                            <th class="px-4 py-3.5">ID</th>
+                            <th class="px-4 py-3.5">Nama Tempat</th>
+                            <th class="px-4 py-3.5">Author</th>
+                            <th class="px-4 py-3.5">Kategori</th>
+                            <th class="px-4 py-3.5">Status Kurasi</th>
+                            <th class="px-4 py-3.5">Tanggal</th>
                             <th class="px-5 py-3.5 text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                        <?php foreach ($allLocations as $loc): ?>
-                            <tr class="hover:bg-slate-50/60 transition-colors">
-                                <td class="px-5 py-4 text-xs font-mono text-slate-500">#<?= $loc['id'] ?></td>
-                                <td class="px-5 py-4 font-bold text-slate-900">
-                                    <a href="/locations/<?= $loc['id'] ?>" class="hover:text-blue-600 transition-colors">
-                                        <?= htmlspecialchars($loc['title']) ?>
-                                    </a>
-                                </td>
-                                <td class="px-5 py-4 text-slate-600 text-xs"><?= htmlspecialchars($loc['author_name']) ?></td>
-                                <td class="px-5 py-4"><span class="badge badge-category"><?= htmlspecialchars($loc['category_name']) ?></span></td>
-                                <td class="px-5 py-4">
-                                    <span class="badge badge-approval-<?= strtolower($loc['approval_status']) ?>">
-                                        <?= htmlspecialchars($loc['approval_status']) ?>
-                                    </span>
-                                </td>
-                                <td class="px-5 py-4 text-xs text-slate-500"><?= date('d M Y', strtotime($loc['created_at'])) ?></td>
-                                <td class="px-5 py-4 text-right">
-                                    <div class="inline-flex items-center gap-1.5">
-                                        <a href="/locations/<?= $loc['id'] ?>" class="btn btn-ghost btn-xs">Lihat</a>
-                                        <a href="/locations/<?= $loc['id'] ?>/edit" class="btn btn-outline btn-xs">Koreksi/Edit</a>
-                                    </div>
-                                </td>
+                        <?php if (empty($allLocations)): ?>
+                            <tr>
+                                <td colspan="8" class="px-5 py-10 text-center text-slate-400 text-sm">Belum ada riwayat lokasi.</td>
                             </tr>
-                        <?php endforeach; ?>
+                        <?php else: ?>
+                            <?php foreach ($allLocations as $loc): ?>
+                                <tr class="hover:bg-slate-50/60 transition-colors">
+                                    <td class="pl-5 pr-2 py-4">
+                                        <input type="checkbox" name="ids[]" value="<?= $loc['id'] ?>" form="bulk-form-locations" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" data-bulk-checkbox aria-label="Pilih lokasi <?= htmlspecialchars($loc['title']) ?>">
+                                    </td>
+                                    <td class="px-4 py-4 text-xs font-mono text-slate-500">#<?= $loc['id'] ?></td>
+                                    <td class="px-4 py-4 font-bold text-slate-900">
+                                        <a href="/locations/<?= $loc['id'] ?>" class="hover:text-blue-600 transition-colors">
+                                            <?= htmlspecialchars($loc['title']) ?>
+                                        </a>
+                                    </td>
+                                    <td class="px-4 py-4 text-slate-600 text-xs"><?= htmlspecialchars($loc['author_name']) ?></td>
+                                    <td class="px-4 py-4"><span class="badge badge-category"><?= htmlspecialchars($loc['category_name']) ?></span></td>
+                                    <td class="px-4 py-4">
+                                        <span class="badge badge-approval-<?= strtolower($loc['approval_status']) ?>">
+                                            <?= htmlspecialchars($loc['approval_status']) ?>
+                                        </span>
+                                    </td>
+                                    <td class="px-4 py-4 text-xs text-slate-500"><?= date('d M Y', strtotime($loc['created_at'])) ?></td>
+                                    <td class="px-5 py-4 text-right">
+                                        <div class="inline-flex items-center gap-1.5">
+                                            <a href="/locations/<?= $loc['id'] ?>" class="btn btn-ghost btn-xs">Lihat</a>
+                                            <a href="/locations/<?= $loc['id'] ?>/edit" class="btn btn-outline btn-xs">Koreksi/Edit</a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
                     </tbody>
                 </table>
             </div>
+            <?php require dirname(__DIR__) . '/dashboard/_table_pagination.php'; ?>
         </div>
     </section>
         </div>

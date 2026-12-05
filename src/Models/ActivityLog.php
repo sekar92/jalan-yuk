@@ -49,7 +49,7 @@ class ActivityLog
         }
     }
 
-    public static function list(array $filters = [], int $limit = 100): array
+    public static function list(array $filters = [], int $limit = 100, int $offset = 0): array
     {
         $pdo = Database::getConnection();
         $sql = "SELECT * FROM activity_logs WHERE 1=1";
@@ -68,11 +68,48 @@ class ActivityLog
         }
 
         $limit = max(1, min(500, $limit));
-        $sql .= " ORDER BY id DESC LIMIT {$limit}";
+        $offset = max(0, $offset);
+        $sql .= " ORDER BY id DESC LIMIT {$limit} OFFSET {$offset}";
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll();
+    }
+
+    public static function countAll(array $filters = []): int
+    {
+        $pdo = Database::getConnection();
+        $sql = "SELECT COUNT(*) FROM activity_logs WHERE 1=1";
+        $params = [];
+
+        if (!empty($filters['action'])) {
+            $sql .= " AND action = :action";
+            $params[':action'] = $filters['action'];
+        }
+        if (!empty($filters['search'])) {
+            $sql .= " AND (username LIKE :q1 OR description LIKE :q2 OR ip_address LIKE :q3)";
+            $like = '%' . $filters['search'] . '%';
+            $params[':q1'] = $like;
+            $params[':q2'] = $like;
+            $params[':q3'] = $like;
+        }
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        return (int)$stmt->fetchColumn();
+    }
+
+    public static function deleteMany(array $ids): int
+    {
+        $cleanIds = array_values(array_unique(array_filter(array_map('intval', $ids), static fn($id) => $id > 0)));
+        if (empty($cleanIds)) {
+            return 0;
+        }
+        $pdo = Database::getConnection();
+        $placeholders = implode(',', array_fill(0, count($cleanIds), '?'));
+        $stmt = $pdo->prepare("DELETE FROM activity_logs WHERE id IN ({$placeholders})");
+        $stmt->execute($cleanIds);
+        return $stmt->rowCount();
     }
 
     public static function distinctActions(): array

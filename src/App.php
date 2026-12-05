@@ -219,6 +219,10 @@ class App
             (new AdminController())->createUser();
             return;
         }
+        if ($uri === '/admin/users/bulk-action' && $method === 'POST') {
+            (new AdminController())->bulkUsers();
+            return;
+        }
         if (preg_match('~^/admin/users/(\d+)/edit$~', $uri, $matches) && $method === 'POST') {
             (new AdminController())->updateUser((int)$matches[1]);
             return;
@@ -236,6 +240,10 @@ class App
             (new AdminController())->createCategory();
             return;
         }
+        if ($uri === '/admin/categories/bulk-action' && $method === 'POST') {
+            (new AdminController())->bulkCategories();
+            return;
+        }
         if (preg_match('~^/admin/categories/(\d+)/edit$~', $uri, $matches) && $method === 'POST') {
             (new AdminController())->updateCategory((int)$matches[1]);
             return;
@@ -249,10 +257,18 @@ class App
             (new AdminController())->logs();
             return;
         }
+        if ($uri === '/admin/logs/bulk-action' && $method === 'POST') {
+            (new AdminController())->bulkLogs();
+            return;
+        }
 
         // --- Moderator Routes ---
         if ($uri === '/moderator/queue' && $isGet) {
             (new ModeratorController())->queue();
+            return;
+        }
+        if ($uri === '/moderator/bulk-action' && $method === 'POST') {
+            (new ModeratorController())->bulkAction();
             return;
         }
         if (preg_match('~^/moderator/(\d+)/approve$~', $uri, $matches) && $method === 'POST') {

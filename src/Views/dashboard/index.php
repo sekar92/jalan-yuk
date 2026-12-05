@@ -67,7 +67,7 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
             </section>
 
             <!-- Category Statistics Table -->
-            <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden" data-bulk-table>
                 <div class="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between">
                     <div>
                         <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Statistik Tempat per Kategori</h2>
@@ -77,10 +77,31 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                         <a href="/admin/categories" class="text-xs font-bold text-blue-600 hover:underline">Kelola Kategori &rarr;</a>
                     <?php endif; ?>
                 </div>
+                <?php if (Auth::isAdmin()): ?>
+                    <form id="bulk-form-dash-categories" action="/admin/categories/bulk-action" method="POST" data-bulk-form class="px-4 sm:px-5 py-3 bg-slate-50/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                        <input type="hidden" name="page" value="<?= (int)($currentPage ?? 1) ?>">
+                        <div class="flex items-center gap-2 text-xs text-slate-600">
+                            <span class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-slate-200 text-slate-700 font-bold" data-bulk-count>0</span>
+                            <span>kategori dipilih</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <select name="bulk_action" class="form-select text-xs py-1.5 w-auto min-w-[160px]" data-bulk-action-select required>
+                                <option value="">-- Pilih Aksi Massal --</option>
+                                <option value="delete" data-confirm="Hapus kategori yang dipilih? Kategori yang masih memiliki lokasi akan dilewati.">Hapus Kategori Terpilih</option>
+                            </select>
+                            <button type="submit" class="btn btn-danger-outline btn-xs" data-bulk-submit disabled>Terapkan</button>
+                        </div>
+                    </form>
+                <?php endif; ?>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs sm:text-sm border-collapse">
                         <thead>
                             <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                <?php if (Auth::isAdmin()): ?>
+                                    <th class="pl-5 pr-2 py-3 w-10">
+                                        <input type="checkbox" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" data-bulk-select-all aria-label="Pilih semua kategori di halaman ini">
+                                    </th>
+                                <?php endif; ?>
                                 <th class="px-5 py-3">Kategori</th>
                                 <th class="px-4 py-3 text-center">Terbit</th>
                                 <th class="px-4 py-3 text-center">Pending</th>
@@ -93,6 +114,11 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                             <?php foreach ($categoryStats as $cs): ?>
                                 <?php $pct = $locStats['total'] > 0 ? round(((int)$cs['total_count'] / $locStats['total']) * 100) : 0; ?>
                                 <tr class="hover:bg-slate-50/70">
+                                    <?php if (Auth::isAdmin()): ?>
+                                        <td class="pl-5 pr-2 py-3.5">
+                                            <input type="checkbox" name="ids[]" value="<?= $cs['id'] ?>" form="bulk-form-dash-categories" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" data-bulk-checkbox aria-label="Pilih kategori <?= htmlspecialchars($cs['name']) ?>">
+                                        </td>
+                                    <?php endif; ?>
                                     <td class="px-5 py-3.5">
                                         <a href="/categories/<?= htmlspecialchars($cs['slug']) ?>" class="font-bold text-slate-900 hover:text-blue-600"><?= htmlspecialchars($cs['name']) ?></a>
                                         <div class="w-full max-w-[160px] h-1.5 bg-slate-100 rounded-full mt-1.5 overflow-hidden">
@@ -109,6 +135,7 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                         </tbody>
                     </table>
                 </div>
+                <?php require __DIR__ . '/_table_pagination.php'; ?>
             </section>
 
             <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">

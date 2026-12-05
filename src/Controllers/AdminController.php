@@ -23,7 +23,13 @@ class AdminController
     public function users(): void
     {
         $this->ensureAdmin();
-        $users = User::all();
+        $allUsers = User::all();
+        $perPage = 10;
+        $totalItems = count($allUsers);
+        $totalPages = max(1, (int)ceil($totalItems / $perPage));
+        $currentPage = max(1, min($totalPages, (int)($_GET['page'] ?? 1)));
+        $offset = ($currentPage - 1) * $perPage;
+        $users = array_slice($allUsers, $offset, $perPage);
         require_once dirname(__DIR__) . '/Views/admin/users.php';
     }
 
@@ -102,12 +108,87 @@ class AdminController
         exit;
     }
 
+    public function bulkUsers(): void
+    {
+        $this->ensureAdmin();
+
+        $action = trim($_POST['bulk_action'] ?? '');
+        $ids = array_values(array_unique(array_filter(array_map('intval', $_POST['ids'] ?? []), static fn($id) => $id > 0)));
+        $redirectPage = max(1, (int)($_POST['page'] ?? 1));
+        $redirectUrl = '/admin/users' . ($redirectPage > 1 ? '?page=' . $redirectPage : '');
+
+        if (empty($ids) || empty($action)) {
+            Auth::setFlash('warning', 'Pilih minimal satu pengguna dan aksi massal.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        $selfId = Auth::id();
+        $affected = 0;
+        $skippedSelf = false;
+
+        if ($action === 'delete') {
+            foreach ($ids as $id) {
+                if ($id === $selfId) {
+                    $skippedSelf = true;
+                    continue;
+                }
+                if (User::delete($id)) {
+                    $affected++;
+                }
+            }
+            if ($affected > 0) {
+                ActivityLog::record('ADMIN_USER_BULK_DELETE', 'user', null, "Admin menghapus {$affected} akun pengguna secara massal");
+            }
+            $msg = "{$affected} pengguna berhasil dihapus.";
+            if ($skippedSelf) {
+                $msg .= ' Akun Anda sendiri dilewati demi keamanan.';
+            }
+            Auth::setFlash($affected > 0 ? 'success' : 'warning', $msg);
+        } elseif (str_starts_with($action, 'role_')) {
+            $newRole = substr($action, 5);
+            if (!in_array($newRole, ['Admin', 'Moderator', 'Contributor'], true)) {
+                Auth::setFlash('danger', 'Role tidak valid.');
+                header('Location: ' . $redirectUrl);
+                exit;
+            }
+            foreach ($ids as $id) {
+                if ($id === $selfId) {
+                    $skippedSelf = true;
+                    continue;
+                }
+                if (User::update($id, ['role' => $newRole])) {
+                    $affected++;
+                }
+            }
+            if ($affected > 0) {
+                ActivityLog::record('ADMIN_USER_BULK_ROLE', 'user', null, "Admin mengubah role {$affected} pengguna menjadi {$newRole}");
+            }
+            $msg = "Role {$affected} pengguna berhasil diubah menjadi {$newRole}.";
+            if ($skippedSelf) {
+                $msg .= ' Akun Anda sendiri dilewati.';
+            }
+            Auth::setFlash($affected > 0 ? 'success' : 'warning', $msg);
+        } else {
+            Auth::setFlash('danger', 'Aksi massal tidak dikenali.');
+        }
+
+        header('Location: ' . $redirectUrl);
+        exit;
+    }
+
     // --- Master Category Management ---
 
     public function categories(): void
     {
         $this->ensureAdmin();
-        $categories = Category::all();
+        $allCategories = Category::all();
+        $perPage = 10;
+        $totalItems = count($allCategories);
+        $totalPages = max(1, (int)ceil($totalItems / $perPage));
+        $currentPage = max(1, min($totalPages, (int)($_GET['page'] ?? 1)));
+        $offset = ($currentPage - 1) * $perPage;
+        $categories = array_slice($allCategories, $offset, $perPage);
         require_once dirname(__DIR__) . '/Views/admin/categories.php';
     }
 
@@ -179,6 +260,49 @@ class AdminController
         exit;
     }
 
+    public function bulkCategories(): void
+    {
+        $this->ensureAdmin();
+
+        $action = trim($_POST['bulk_action'] ?? '');
+        $ids = array_values(array_unique(array_filter(array_map('intval', $_POST['ids'] ?? []), static fn($id) => $id > 0)));
+        $redirectPage = max(1, (int)($_POST['page'] ?? 1));
+        $redirectUrl = '/admin/categories' . ($redirectPage > 1 ? '?page=' . $redirectPage : '');
+
+        if (empty($ids) || $action !== 'delete') {
+            Auth::setFlash('warning', 'Pilih minimal satu kategori untuk dihapus.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        $deleted = 0;
+        $failed = 0;
+        foreach ($ids as $id) {
+            try {
+                if (Category::delete($id)) {
+                    $deleted++;
+                }
+            } catch (\PDOException $e) {
+                $failed++;
+            }
+        }
+
+        if ($deleted > 0) {
+            ActivityLog::record('ADMIN_CATEGORY_BULK_DELETE', 'category', null, "Admin menghapus {$deleted} kategori secara massal");
+        }
+
+        if ($deleted > 0 && $failed === 0) {
+            Auth::setFlash('success', "{$deleted} kategori berhasil dihapus.");
+        } elseif ($deleted > 0 && $failed > 0) {
+            Auth::setFlash('warning', "{$deleted} kategori berhasil dihapus, namun {$failed} kategori dilewati karena masih memiliki lokasi terdaftar.");
+        } else {
+            Auth::setFlash('danger', 'Gagal menghapus kategori terpilih karena masih terdapat lokasi yang terdaftar.');
+        }
+
+        header('Location: ' . $redirectUrl);
+        exit;
+    }
+
     // --- System Activity Logs (Super Admin) ---
 
     public function logs(): void
@@ -187,14 +311,51 @@ class AdminController
 
         $actionFilter = trim($_GET['action'] ?? '');
         $search = trim($_GET['q'] ?? '');
-        $limit = isset($_GET['limit']) && is_numeric($_GET['limit']) ? (int)$_GET['limit'] : 100;
-
-        $logs = ActivityLog::list([
+        $filters = [
             'action' => $actionFilter,
             'search' => $search,
-        ], $limit);
+        ];
+
+        $perPage = 10;
+        $totalItems = ActivityLog::countAll($filters);
+        $totalPages = max(1, (int)ceil($totalItems / $perPage));
+        $currentPage = max(1, min($totalPages, (int)($_GET['page'] ?? 1)));
+        $offset = ($currentPage - 1) * $perPage;
+
+        $logs = ActivityLog::list($filters, $perPage, $offset);
         $actions = ActivityLog::distinctActions();
 
         require_once dirname(__DIR__) . '/Views/admin/logs.php';
+    }
+
+    public function bulkLogs(): void
+    {
+        $this->ensureAdmin();
+
+        $action = trim($_POST['bulk_action'] ?? '');
+        $ids = array_values(array_unique(array_filter(array_map('intval', $_POST['ids'] ?? []), static fn($id) => $id > 0)));
+
+        $query = [];
+        if (!empty($_POST['filter_action'])) $query['action'] = trim($_POST['filter_action']);
+        if (!empty($_POST['filter_q'])) $query['q'] = trim($_POST['filter_q']);
+        if (!empty($_POST['page']) && (int)$_POST['page'] > 1) $query['page'] = (int)$_POST['page'];
+        $redirectUrl = '/admin/logs' . (!empty($query) ? '?' . http_build_query($query) : '');
+
+        if (empty($ids) || $action !== 'delete') {
+            Auth::setFlash('warning', 'Pilih minimal satu log aktivitas untuk dihapus.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        $deleted = ActivityLog::deleteMany($ids);
+        if ($deleted > 0) {
+            ActivityLog::record('ADMIN_LOG_BULK_DELETE', 'activity_log', null, "Admin menghapus {$deleted} entri log aktivitas secara massal");
+            Auth::setFlash('success', "{$deleted} entri log aktivitas berhasil dihapus.");
+        } else {
+            Auth::setFlash('warning', 'Tidak ada log yang dihapus.');
+        }
+
+        header('Location: ' . $redirectUrl);
+        exit;
     }
 }

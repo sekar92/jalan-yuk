@@ -73,7 +73,7 @@ class DashboardController
         ")->fetch();
 
         // Breakdown per category
-        $categoryStats = $pdo->query("
+        $allCategoryStats = $pdo->query("
             SELECT
                 c.id, c.name, c.slug,
                 SUM(CASE WHEN l.approval_status = 'Published' THEN 1 ELSE 0 END) AS published_count,
@@ -87,6 +87,13 @@ class DashboardController
             GROUP BY c.id, c.name, c.slug
             ORDER BY total_count DESC, c.name ASC
         ")->fetchAll();
+
+        $perPage = 10;
+        $totalItems = count($allCategoryStats);
+        $totalPages = max(1, (int)ceil($totalItems / $perPage));
+        $currentPage = max(1, min($totalPages, (int)($_GET['page'] ?? 1)));
+        $offset = ($currentPage - 1) * $perPage;
+        $categoryStats = array_slice($allCategoryStats, $offset, $perPage);
 
         // Top 5 Curators
         $topCurators = $pdo->query("

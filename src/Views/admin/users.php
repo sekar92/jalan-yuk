@@ -22,61 +22,96 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
         </div>
     </div>
 
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden" data-bulk-table>
+        <form id="bulk-form-users" action="/admin/users/bulk-action" method="POST" data-bulk-form class="px-4 sm:px-5 py-3 bg-slate-50/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <input type="hidden" name="page" value="<?= (int)($currentPage ?? 1) ?>">
+            <div class="flex items-center gap-2 text-xs text-slate-600">
+                <span class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-slate-200 text-slate-700 font-bold" data-bulk-count>0</span>
+                <span>pengguna dipilih di halaman ini</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <select name="bulk_action" class="form-select text-xs py-1.5 w-auto min-w-[190px]" data-bulk-action-select required>
+                    <option value="">-- Pilih Aksi Massal --</option>
+                    <option value="role_Contributor">Ubah Role &rarr; Contributor</option>
+                    <option value="role_Moderator">Ubah Role &rarr; Moderator</option>
+                    <option value="role_Admin">Ubah Role &rarr; Admin</option>
+                    <option value="delete" data-confirm="Hapus semua pengguna yang dipilih? Akun Anda sendiri akan dilewati.">Hapus Terpilih</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-xs" data-bulk-submit disabled>Terapkan</button>
+            </div>
+        </form>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm border-collapse">
                 <thead>
                     <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
-                        <th class="px-5 py-3.5">ID</th>
-                        <th class="px-5 py-3.5">Username</th>
-                        <th class="px-5 py-3.5">Email</th>
-                        <th class="px-5 py-3.5">Role</th>
-                        <th class="px-5 py-3.5">Terdaftar Sejak</th>
+                        <th class="pl-5 pr-2 py-3.5 w-10">
+                            <input type="checkbox" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" data-bulk-select-all aria-label="Pilih semua pengguna di halaman ini">
+                        </th>
+                        <th class="px-4 py-3.5">ID</th>
+                        <th class="px-4 py-3.5">Username</th>
+                        <th class="px-4 py-3.5">Email</th>
+                        <th class="px-4 py-3.5">Role</th>
+                        <th class="px-4 py-3.5">Terdaftar Sejak</th>
                         <th class="px-5 py-3.5 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                    <?php foreach ($users as $u): ?>
-                        <tr class="hover:bg-slate-50/60 transition-colors">
-                            <td class="px-5 py-4 text-xs font-mono text-slate-500">#<?= $u['id'] ?></td>
-                            <td class="px-5 py-4">
-                                <strong class="text-slate-900"><?= htmlspecialchars($u['username']) ?></strong>
-                                <?php if ($u['id'] === Auth::id()): ?>
-                                    <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700 ml-1.5">Anda</span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="px-5 py-4 text-slate-600"><?= htmlspecialchars($u['email']) ?></td>
-                            <td class="px-5 py-4">
-                                <span class="role-pill role-<?= strtolower($u['role']) ?>">
-                                    <?= htmlspecialchars($u['role']) ?>
-                                </span>
-                            </td>
-                            <td class="px-5 py-4 text-xs text-slate-500"><?= date('d M Y, H:i', strtotime($u['created_at'])) ?></td>
-                            <td class="px-5 py-4 text-right">
-                                <div class="inline-flex items-center gap-1.5">
-                                    <button 
-                                        type="button" 
-                                        class="btn btn-outline btn-xs btn-edit-user"
-                                        data-id="<?= $u['id'] ?>"
-                                        data-username="<?= htmlspecialchars($u['username'], ENT_QUOTES) ?>"
-                                        data-email="<?= htmlspecialchars($u['email'], ENT_QUOTES) ?>"
-                                        data-role="<?= $u['role'] ?>"
-                                    >
-                                        Edit
-                                    </button>
-
-                                    <?php if ($u['id'] !== Auth::id()): ?>
-                                        <form action="/admin/users/<?= $u['id'] ?>/delete" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengguna <?= htmlspecialchars($u['username'], ENT_QUOTES) ?>?');">
-                                            <button type="submit" class="btn btn-danger-outline btn-xs">Hapus</button>
-                                        </form>
-                                    <?php endif; ?>
-                                </div>
-                            </td>
+                    <?php if (empty($users)): ?>
+                        <tr>
+                            <td colspan="7" class="px-5 py-10 text-center text-slate-400 text-sm">Belum ada pengguna.</td>
                         </tr>
-                    <?php endforeach; ?>
+                    <?php else: ?>
+                        <?php foreach ($users as $u): ?>
+                            <?php $isSelf = ((int)$u['id'] === (int)Auth::id()); ?>
+                            <tr class="hover:bg-slate-50/60 transition-colors">
+                                <td class="pl-5 pr-2 py-4">
+                                    <?php if ($isSelf): ?>
+                                        <input type="checkbox" disabled title="Akun Anda sendiri tidak dapat dipilih untuk aksi massal" class="w-4 h-4 rounded border-slate-200 text-slate-300 cursor-not-allowed">
+                                    <?php else: ?>
+                                        <input type="checkbox" name="ids[]" value="<?= $u['id'] ?>" form="bulk-form-users" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" data-bulk-checkbox aria-label="Pilih pengguna <?= htmlspecialchars($u['username']) ?>">
+                                    <?php endif; ?>
+                                </td>
+                                <td class="px-4 py-4 text-xs font-mono text-slate-500">#<?= $u['id'] ?></td>
+                                <td class="px-4 py-4">
+                                    <strong class="text-slate-900"><?= htmlspecialchars($u['username']) ?></strong>
+                                    <?php if ($isSelf): ?>
+                                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700 ml-1.5">Anda</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="px-4 py-4 text-slate-600"><?= htmlspecialchars($u['email']) ?></td>
+                                <td class="px-4 py-4">
+                                    <span class="role-pill role-<?= strtolower($u['role']) ?>">
+                                        <?= htmlspecialchars($u['role']) ?>
+                                    </span>
+                                </td>
+                                <td class="px-4 py-4 text-xs text-slate-500"><?= date('d M Y, H:i', strtotime($u['created_at'])) ?></td>
+                                <td class="px-5 py-4 text-right">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <button 
+                                            type="button" 
+                                            class="btn btn-outline btn-xs btn-edit-user"
+                                            data-id="<?= $u['id'] ?>"
+                                            data-username="<?= htmlspecialchars($u['username'], ENT_QUOTES) ?>"
+                                            data-email="<?= htmlspecialchars($u['email'], ENT_QUOTES) ?>"
+                                            data-role="<?= $u['role'] ?>"
+                                        >
+                                            Edit
+                                        </button>
+
+                                        <?php if (!$isSelf): ?>
+                                            <form action="/admin/users/<?= $u['id'] ?>/delete" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengguna <?= htmlspecialchars($u['username'], ENT_QUOTES) ?>?');">
+                                                <button type="submit" class="btn btn-danger-outline btn-xs">Hapus</button>
+                                            </form>
+                                        <?php endif; ?>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
                 </tbody>
             </table>
         </div>
+        <?php require dirname(__DIR__) . '/dashboard/_table_pagination.php'; ?>
     </div>
         </div>
     </div>

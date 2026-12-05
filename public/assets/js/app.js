@@ -6,6 +6,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     initNavbarDropdowns();
     initDashboardDrawer();
+    initAdminBulkTables();
     initCoordinateExtractor();
     initDynamicMediaInputs();
     initSocialThumbnailFetcher();
@@ -199,6 +200,88 @@ function initDashboardDrawer() {
             drawer.close();
             setExpanded(false);
         }
+    });
+}
+
+/* -------------------------------------------------------------
+ * 0c. Admin & Dashboard Bulk Table Selection + Actions
+ * ------------------------------------------------------------- */
+function initAdminBulkTables() {
+    document.querySelectorAll('[data-bulk-table]').forEach((container) => {
+        const selectAll = container.querySelector('[data-bulk-select-all]');
+        const checkboxes = Array.from(container.querySelectorAll('[data-bulk-checkbox]'));
+        const countEl = container.querySelector('[data-bulk-count]');
+        const actionSelect = container.querySelector('[data-bulk-action-select]');
+        const submitBtn = container.querySelector('[data-bulk-submit]');
+        const bulkForm = container.querySelector('[data-bulk-form]');
+
+        if (!bulkForm || checkboxes.length === 0) {
+            if (selectAll) selectAll.disabled = true;
+            return;
+        }
+
+        const syncState = () => {
+            const checkedCount = checkboxes.filter((cb) => cb.checked).length;
+
+            if (countEl) {
+                countEl.textContent = String(checkedCount);
+                countEl.classList.toggle('bg-blue-600', checkedCount > 0);
+                countEl.classList.toggle('text-white', checkedCount > 0);
+                countEl.classList.toggle('bg-slate-200', checkedCount === 0);
+                countEl.classList.toggle('text-slate-700', checkedCount === 0);
+            }
+
+            if (selectAll) {
+                selectAll.checked = checkedCount > 0 && checkedCount === checkboxes.length;
+                selectAll.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+            }
+
+            checkboxes.forEach((cb) => {
+                const row = cb.closest('tr');
+                if (row) {
+                    row.classList.toggle('bg-blue-50/50', cb.checked);
+                }
+            });
+
+            if (submitBtn) {
+                const hasAction = !actionSelect || actionSelect.value !== '';
+                submitBtn.disabled = !(checkedCount > 0 && hasAction);
+            }
+        };
+
+        if (selectAll) {
+            selectAll.addEventListener('change', () => {
+                checkboxes.forEach((cb) => {
+                    cb.checked = selectAll.checked;
+                });
+                syncState();
+            });
+        }
+
+        checkboxes.forEach((cb) => {
+            cb.addEventListener('change', syncState);
+        });
+
+        if (actionSelect) {
+            actionSelect.addEventListener('change', syncState);
+        }
+
+        bulkForm.addEventListener('submit', (e) => {
+            const checkedCount = checkboxes.filter((cb) => cb.checked).length;
+            if (checkedCount === 0) {
+                e.preventDefault();
+                return;
+            }
+            if (actionSelect) {
+                const selectedOpt = actionSelect.options[actionSelect.selectedIndex];
+                const confirmMsg = selectedOpt ? selectedOpt.getAttribute('data-confirm') : '';
+                if (confirmMsg && !window.confirm(`${confirmMsg} (${checkedCount} item dipilih)`)) {
+                    e.preventDefault();
+                }
+            }
+        });
+
+        syncState();
     });
 }
 
