@@ -1,40 +1,42 @@
 # Jalan Yuk! 📍
 
-Aplikasi web responsif dan PWA-ready untuk penanda lokasi, manajemen tautan Google Maps, kurasi ulasan media sosial (TikTok, Instagram, YouTube), dan pencarian tempat favorit (kuliner, bengkel, wisata, kafe) berbasis PHP & MySQL.
+[![Version](https://img.shields.io/badge/version-2.3.0-2563eb.svg)](CHANGELOG.md)
+[![Ecosystem](https://img.shields.io/badge/Kelautan.ID-Portal%20Maritim%20Indonesia-0ea5e9.svg)](https://kelautan.id)
 
-Dibuat sesuai spesifikasi **Product Requirements Document (PRD v1.0)**.
+Aplikasi web responsif dan PWA-ready untuk penanda lokasi, kurasi tempat wisata/kuliner/servis, manajemen tautan Google Maps, serta embed review media sosial (TikTok, Instagram, YouTube) berbasis **PHP & MySQL** (dengan SQLite fallback).
+
+🌐 **Live Production:** [https://jalanyuk.kelautan.id](https://jalanyuk.kelautan.id)  
+📜 **Catatan Pembaruan:** Lihat [CHANGELOG.md](CHANGELOG.md)
 
 ---
 
 ## 🌟 Fitur Utama
 
-1. **Manajemen Lokasi & Peta:**
-   - **Input Link Maps:** Mendukung URL standar Google Maps dan shortlink (`maps.app.goo.gl`, `goo.gl/maps`).
-   - **Auto-Extract Coordinates:** Deteksi otomatis nilai *Latitude* dan *Longitude* dari tautan Google Maps via backend PHP (dengan tombol deteksi langsung via AJAX).
-   - **Master Map View:** Halaman peta interaktif gabungan berbasis **Leaflet.js** dan OpenStreetMap, lengkap dengan filter kategori, status kunjungan, dan sinkronisasi daftar tempat pada sidebar.
-   - **Single Spot Mini Map:** Peta interaktif pada halaman detail tempat.
+1. **Manajemen Lokasi, Koordinat & Peta Interaktif:**
+   - **Input Link Maps & Tombol Paste:** Mendukung URL Google Maps standar maupun shortlink (`maps.app.goo.gl`, `goo.gl/maps`) lengkap dengan tombol *Paste* cepat.
+   - **Auto-Extract Coordinates & Rating:** Deteksi otomatis *Latitude*, *Longitude*, serta rating Google Maps langsung via backend PHP.
+   - **Master Map View (`/map`):** Peta interaktif gabungan berbasis **Leaflet.js**, filter kategori, status kunjungan, dan sidebar daftar tempat yang selalu tersinkronisasi real-time.
 
-2. **Pengayaan Informasi (Rich Content):**
-   - **Smart Embed Player:** Mengubah tautan TikTok, Instagram, dan YouTube menjadi player interaktif atau preview card tersemat.
-   - **Catatan Personal & Lifehacks:** Kotak khusus tips berkunjung (waktu terbaik, spot parkir, menu rahasia).
-   - **Upload Banner/Foto:** Dukungan upload file gambar lokal ke server.
+2. **Pengayaan Konten & Galeri Media:**
+   - **Smart Embed & Auto-Thumbnail Sosmed:** Embed video TikTok, Instagram, dan YouTube sekaligus mengambil thumbnail otomatis dari tautan media sosial.
+   - **Galeri Foto & Video:** Upload multi-foto (maks. 500 KB/foto dengan kompresi otomatis di browser) lengkap dengan lightbox, serta maksimal 2 video (maks. 20 MB/video).
+   - **Banner Hero Tempat Pilihan:** Carousel tempat unggulan di Beranda yang dapat dikelola dari Dashboard.
 
-3. **Kategorisasi & Status Kunjungan:**
-   - **Kategori Dinamis:** Kulineran, Hidden Gem, Servis Motor, Tempat Nongkrong & Kafe, Wisata Alam, dll.
-   - **Visit Status:** `Wishlist` (📌 Ingin Dikunjungi), `Visited` (✅ Pernah Dikunjungi), `Favorite` (⭐ Rekomendasi Pilihan).
+3. **Komunitas, Ulasan, Profil Kurator & Jelajah:**
+   - **Rating Bintang, Love & Peringkat Kategori (`/categories`):** Skor bintang 1–5, tombol Love AJAX, dan papan peringkat tempat per kategori.
+   - **Profil Publik Kurator (`/u/{username}`):** Foto profil, bio, tautan media sosial, statistik kurasi, dan daftar lokasi terbaik.
+   - **Jelajah Responsif:** Paginasi 9 tempat/halaman, *auto-load* saat scroll, dan tombol melayang **Back to Top**.
+   - **Bagikan & Blog Embed:** Tombol salin link, share ke media sosial, serta cuplikan embed HTML untuk Blogspot/WordPress.
 
-4. **Pencarian Lanjutan (Advanced Search):**
-   - **MySQL Full-Text Search:** Pencarian cepat berbasis `MATCH(...) AGAINST(...) IN BOOLEAN MODE` pada kolom `title`, `description`, dan `personal_notes`.
-   - **Filter Multi-Dimensi:** Kombinasi Kategori + Status Kunjungan + Pencarian Kata Kunci.
+4. **Dashboard Admin, Moderator & RBAC:**
+   - **Dashboard Terpadu (`/dashboard`):** Statistik lokasi, kategori, kurator teraktif, pengaturan logo & email SMTP, manajemen banner, serta halaman publik dinamis (`/about`, `/contact`, `/faq`, dan *Cookie Notice*).
+   - **Mobile Hamburger Navigation Drawer:** Drawer navigasi lengkap ramah ponsel untuk seluruh menu Admin & Moderator.
+   - **Checklist, Aksi Massal & Paginasi Tabel:** Seluruh tabel admin mendukung seleksi massal (Hapus Massal, Ubah Role, ACC/Tolak) dan paginasi 10 item/halaman.
+   - **Keamanan & Log Sistem (`/admin/logs`):** *Remember Me*, pemulihan lupa password via email, *smart return-URL redirect* saat login, dan log aktivitas sistem.
 
-5. **Role-Based Access Control (RBAC):**
-   - **Admin:** Akses penuh ke seluruh sistem, kelola pengguna (CRUD, ubah role, ubah password), dan kelola Master Kategori.
-   - **Moderator:** Kurasi konten (menyetujui *Pending* $\rightarrow$ *Published* atau *Rejected*), mengedit deskripsi & memperbaiki link rusak semua tempat.
-   - **Contributor:** Menambahkan tempat baru (status awal *Pending*), mengedit/menghapus tempat miliknya sendiri.
-
-6. **PWA (Progressive Web App) Ready:**
-   - Standalone mobile experience dengan navigasi bawah (*Bottom Navigation Bar*).
-   - Web App Manifest (`manifest.webmanifest`), ikon aplikasi, dan Service Worker (`sw.js`) untuk caching aset statis secara offline.
+5. **PWA-Ready & Technical SEO:**
+   - Manifest PWA (`manifest.webmanifest`), ikon aplikasi, dan Service Worker (`sw.js`).
+   - `robots.txt`, `sitemap.xml`, `<link rel="canonical">`, Open Graph, Twitter Card, serta JSON-LD (`WebApplication` dan `FAQPage`).
 
 ---
 
@@ -42,9 +44,9 @@ Dibuat sesuai spesifikasi **Product Requirements Document (PRD v1.0)**.
 
 ### 1. Prasyarat
 - PHP 8.1+ (dengan ekstensi `pdo`, `pdo_mysql` atau `pdo_sqlite`, `curl`, `gd`).
+- Node.js & npm (opsional, untuk build ulang Tailwind CSS via `npm run build:css`).
 
-### 2. Konfigurasi Database (.env)
-File `.env` telah disiapkan:
+### 2. Konfigurasi Database (`.env`)
 ```env
 APP_NAME="Jalan Yuk!"
 APP_ENV=local
@@ -64,38 +66,29 @@ SQLITE_PATH=database/jalan_yuk.sqlite
 AUTO_FALLBACK_SQLITE=true
 ```
 
-> **Catatan Portabilitas:** Aplikasi dilengkapi dengan *auto-fallback SQLite* cerdas. Jika server MySQL lokal Anda belum dinyalakan, aplikasi tetap dapat langsung dijalankan dan dicoba tanpa hambatan!
-
 ### 3. Inisialisasi Database
-Jalankan perintah berikut di terminal:
 ```bash
 php database/init.php
 ```
-Skrip ini akan membuat tabel-tabel sesuai spesifikasi PRD (`users`, `categories`, `locations`, `location_media`) dan mengisi data awal (seeder).
 
 ### 4. Menjalankan Server Lokal
-Cukup jalankan server bawaan PHP:
 ```bash
 php -S 127.0.0.1:8000 -t public
 ```
-Buka browser di: **`http://localhost:8000`**
+Buka browser di **`http://localhost:8000`**.
 
 ---
 
-## 👥 Akun Default & Kredensial Awal (Production / Deployment Reference)
-
-Setelah menjalankan `php database/init.php`, database secara otomatis membuat 3 akun pengguna bawaan untuk keperluan administrasi dan moderasi awal:
+## 👥 Akun Default & Kredensial Awal
 
 > **Password default untuk semua akun awal:** `password123`  
-> *(PENTING: Sangat disarankan untuk segera mengubah password atau email akun Admin setelah deployment pertama melalui menu **Admin > Kelola Pengguna**).*
+> *(Segera ubah password/email akun Admin setelah deployment pertama melalui menu **Kelola Pengguna**).*
 
 | Role | Username | Email | Hak Akses Utama |
 |---|---|---|---|
-| **Admin** | `admin` | `admin@jalanyuk.test` | Kelola Pengguna, Master Kategori, Kurasi Konten, CRUD Seluruh Lokasi |
-| **Moderator** | `moderator` | `mod@jalanyuk.test` | Antrean Kurasi (Approve/Reject), Edit Konten & Perbaiki Link Rusak |
-| **Contributor** | `contributor` | `user@jalanyuk.test` | Tambah Lokasi Baru (Pending Approval), Kelola Tempat Sendiri |
-
-Untuk alasan keamanan dan kepatuhan standar tahap **Production**, bantuan tombol isi-otomatis pada halaman `/login` telah dinonaktifkan. Gunakan tabel kredensial di atas sebagai acuan saat melakukan login awal setelah deploy ulang.
+| **Admin** | `admin` | `admin@jalanyuk.test` | Akses penuh sistem, Kelola Pengguna, Master Kategori, Log, Pengaturan |
+| **Moderator** | `moderator` | `mod@jalanyuk.test` | Antrean Kurasi (ACC/Tolak), Edit Konten & Header Lokasi, Atur Banner |
+| **Contributor** | `contributor` | `user@jalanyuk.test` | Tambah Lokasi Baru, Kelola Tempat Sendiri, Profil & Ulasan |
 
 ---
 
@@ -103,41 +96,27 @@ Untuk alasan keamanan dan kepatuhan standar tahap **Production**, bantuan tombol
 
 ```
 jalan-yuk/
-├── database/
-│   ├── schema.sql            # Skema DDL MySQL sesuai spesifikasi PRD
-│   ├── seeds.sql             # Data awal pengguna, kategori, & tempat
-│   ├── init.php              # Skrip CLI inisialisasi database
-│   └── jalan_yuk.sqlite      # Database SQLite (portable fallback)
+├── CHANGELOG.md              # Catatan riwayat pembaruan versi
+├── README.md                 # Dokumentasi proyek
+├── database/                 # Skema SQL, seeder, dan init.php
 ├── public/
-│   ├── index.php             # Front controller & routing utama
+│   ├── index.php             # Front controller
+│   ├── robots.txt            # Aturan crawler mesin pencari
+│   ├── sitemap.xml           # Peta situs XML publik
 │   ├── manifest.webmanifest  # PWA manifest
 │   ├── sw.js                 # PWA service worker
-│   ├── assets/
-│   │   ├── css/app.css       # Stylesheet responsif modern (Mobile/Tablet/Desktop)
-│   │   ├── js/app.js         # Leaflet map logic, coordinate extractor, dynamic filters
-│   │   └── icons/            # Ikon PWA (SVG & PNG)
-│   └── uploads/              # Direktori upload gambar pengguna
-├── src/
-│   ├── App.php               # Routing & application kernel
-│   ├── Config/
-│   │   └── Database.php      # Koneksi database PDO (MySQL & SQLite fallback)
-│   ├── Controllers/
-│   │   ├── HomeController.php
-│   │   ├── LocationController.php
-│   │   ├── MapController.php
-│   │   ├── ModeratorController.php
-│   │   ├── AdminController.php
-│   │   ├── AuthController.php
-│   │   └── ApiController.php
-│   ├── Helpers/
-│   │   ├── Auth.php          # Session, auth state, & RBAC helper
-│   │   ├── MapsHelper.php    # Auto-extract Google Maps coordinates & shortlink expander
-│   │   └── MediaHelper.php   # Smart embed parser (YouTube, TikTok, Instagram)
-│   ├── Models/
-│   │   ├── User.php
-│   │   ├── Category.php
-│   │   ├── Location.php      # Full-Text Search & filter query builder
-│   │   └── LocationMedia.php
-│   └── Views/                # Layouts & tampilan antarmuka
-└── prd_aplikasi_jalan_yuk.md # Dokumen spesifikasi PRD
+│   ├── assets/               # CSS terkompilasi, JS, Leaflet, dan ikon/OG image
+│   └── uploads/              # Direktori upload foto, video, avatar, dan logo
+└── src/
+    ├── App.php               # Routing & kernel aplikasi
+    ├── Config/               # AppInfo & Database
+    ├── Controllers/          # Home, Location, Map, Category, Profile, Dashboard, Admin, Moderator, Page, Auth, Api
+    ├── Helpers/              # Auth, MapsHelper, MediaHelper, Mailer
+    ├── Models/               # User, Category, Location, LocationMedia, FeaturedBanner, SiteSetting, ActivityLog, dll.
+    └── Views/                # Layout (header/navbar/footer) & tampilan antarmuka
 ```
+
+---
+
+**Kelautan.ID**  
+© 2026 **Kelautan.ID - Portal Maritim Indonesia**

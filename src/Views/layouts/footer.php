@@ -23,7 +23,9 @@ $footerTagline = \App\Models\SiteSetting::get('site_tagline', 'Simpan, Kurasi, d
                 <span class="text-slate-300">&bull;</span>
                 <a href="/contact" class="font-semibold text-slate-600 hover:text-blue-600 transition-colors">Kontak</a>
             </div>
-            <p class="text-[11px] text-slate-400">&copy; <?= date('Y') ?> <?= htmlspecialchars($footerSiteName) ?> Platform Kurasi Tempat &amp; Google Maps.</p>
+            <p class="text-[11px] text-slate-400">
+                &copy; <?= date('Y') ?> <a href="https://kelautan.id" target="_blank" rel="noopener noreferrer" class="font-semibold text-slate-500 hover:text-blue-600 transition-colors">Kelautan.ID - Portal Maritim Indonesia</a> &bull; <?= htmlspecialchars($footerSiteName) ?> Platform Kurasi Tempat &amp; Google Maps.
+            </p>
         </div>
     </div>
 </footer>

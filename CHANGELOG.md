@@ -1,0 +1,61 @@
+# Changelog — Jalan Yuk!
+
+Seluruh catatan pembaruan resmi aplikasi **Jalan Yuk!** (`https://jalanyuk.kelautan.id`), bagian dari ekosistem **Kelautan.ID - Portal Maritim Indonesia**.
+
+---
+
+## [2.3.0] — 2026-12-05
+
+### Ditambahkan
+- **Technical SEO & Metadata Lengkap:**
+  - Menambahkan `public/robots.txt` dan `public/sitemap.xml` untuk pengindeksan mesin pencari.
+  - Menambahkan `<link rel="canonical">`, Open Graph (`og:*`), Twitter Card (`summary_large_image`), serta gambar `public/assets/icons/og-jalanyuk.jpg` di `header.php`.
+  - Menambahkan `<title>` (≤ 60 karakter) dan `<meta name="description">` (≤ 155 karakter) unik di seluruh halaman publik, plus JSON-LD `WebApplication` pada halaman utama.
+- **Paginasi Jelajah, Infinite Scroll & Back-to-Top:**
+  - Halaman Jelajah (`/`) kini menampilkan 9 tempat terkurasi per halaman dengan navigasi halaman responsif di web & mobile.
+  - Menambahkan *auto-load* saat scroll (`/?partial=1&page=...`) beserta indikator loading dan tombol melayang **Back to Top** (`#btn-back-to-top`).
+- **Checklist, Aksi Massal & Paginasi Tabel Admin:**
+  - Seluruh tabel di Dashboard & Admin (Master Kategori, Manajemen Pengguna, Log Aktivitas Sistem, Kurasi Lokasi, dan Statistik Kategori) dilengkapi checkbox **Pilih Semua**, penghitung item terpilih, toolbar aksi massal (Hapus Massal, Ubah Role Massal, ACC/Tolak Massal), serta paginasi **10 item/halaman**.
+- **Mobile Hamburger Navigation Drawer Dashboard:**
+  - Menambahkan drawer navigasi mobile (`<dialog>`) dengan ikon hamburger di navbar dan halaman Dashboard/Admin/Moderator yang mendukung tutup via tombol, backdrop, `Esc`, maupun gestur *swipe*.
+
+---
+
+## [2.2.0] — 2026-12-03
+
+### Ditambahkan
+- **Pemilih Gambar Header Lokasi:** Admin dan Moderator dapat memilih gambar sampul utama lokasi dari Thumbnail Sosmed atau foto Galeri (`header_image_url`).
+- **Halaman Landing Dinamis & Cookie Notice:**
+  - Halaman publik `/about` (Tentang Kami), `/contact` (Kontak Resmi + formulir kirim pesan), dan `/faq` (Bantuan / FAQ lengkap dengan JSON-LD `FAQPage`) yang dapat diedit langsung oleh Admin di `/dashboard/pages`.
+  - Banner pemberitahuan cookie (*Cookie Notice*) untuk embed pihak ketiga (Google Maps, TikTok, Instagram, YouTube).
+
+---
+
+## [2.1.0] — 2026-11-30
+
+### Ditambahkan
+- **Dashboard Terpadu Admin & Moderator (`/dashboard`):** Ringkasan statistik tempat, kategori, kurator teraktif, pengaturan logo/identitas situs & email SMTP (`/dashboard/settings`), serta tautan log pembaruan GitHub khusus di Dashboard Admin.
+- **Banner Hero Tempat Terpilih (`/dashboard/banners`):** Carousel lokasi unggulan yang tampil di bawah banner pencarian utama di Beranda.
+- **Galeri Foto & Video:** Upload multi-foto (maks. 500 KB/foto dengan kompresi otomatis di browser) lengkap dengan lightbox, serta maksimal 2 video (maks. 20 MB/video).
+- **Tombol Paste Link Google Maps & Smart Login Redirect:** Tombol tempel cepat di kolom link Google Maps dan pengalihan otomatis kembali ke halaman tujuan setelah login (`?redirect=...`).
+
+---
+
+## [2.0.0] — 2026-11-20
+
+### Ditambahkan
+- **Ulasan Bintang, Love & Peringkat Kategori (`/categories`):** Skor bintang 1–5, tombol Love AJAX, dan halaman peringkat tempat per kategori.
+- **Profil Kurator Publik (`/u/{username}`):** Foto profil, bio, tautan media sosial, statistik kurasi, dan tempat terpopuler.
+- **Auto-Fetch Thumbnail Sosmed:** Mengambil thumbnail otomatis dari tautan YouTube, TikTok, dan Instagram.
+- **Lupa Password, Ingat Saya & Log Aktivitas Sistem (`/admin/logs`):** Pemulihan password via email, sesi *Remember Me*, pencatatan log aktivitas untuk Super Admin, serta perbaikan Service Worker (`/api/*` tidak di-cache agar Peta Master selalu real-time).
+
+---
+
+## [1.0.0] — 2026-11-10
+
+### Rilis Awal
+- Platform kurasi tempat berbasis PHP & MySQL (dengan fallback SQLite), ekstraktor koordinat Google Maps otomatis, Peta Master Leaflet.js, pencarian Full-Text, RBAC (Admin, Moderator, Contributor), dan PWA-ready.
+
+---
+
+**Kelautan.ID** — © 2026 Kelautan.ID - Portal Maritim Indonesia
