@@ -21,6 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initAjaxMediaDelete();
     initPhotoLightbox();
     initFeaturedCarousel();
+    initBannerCascadingSelect();
     initCookieNotice();
     registerServiceWorker();
 });
@@ -1256,6 +1257,52 @@ function initFeaturedCarousel() {
     dots.forEach((d, i) => d.addEventListener('click', () => showSlide(i)));
 
     setInterval(() => showSlide(current + 1), 6000);
+}
+
+function initBannerCascadingSelect() {
+    const catSelect = document.getElementById('banner_category_id');
+    const locSelect = document.getElementById('location_id');
+    if (!catSelect || !locSelect || !locSelect.dataset.locations) return;
+
+    let allLocations = [];
+    try {
+        allLocations = JSON.parse(locSelect.dataset.locations) || [];
+    } catch (e) {
+        return;
+    }
+
+    const renderLocations = (categoryId) => {
+        locSelect.innerHTML = '';
+        if (!categoryId) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = '-- Pilih Kategori Terlebih Dahulu --';
+            locSelect.appendChild(opt);
+            locSelect.disabled = true;
+            return;
+        }
+
+        const filtered = allLocations.filter((item) => String(item.category_id) === String(categoryId));
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = filtered.length > 0
+            ? `-- Pilih Tempat (${filtered.length} tersedia) --`
+            : '-- Tidak ada tempat di kategori ini --';
+        locSelect.appendChild(placeholder);
+
+        filtered.forEach((item) => {
+            const opt = document.createElement('option');
+            opt.value = String(item.id);
+            opt.textContent = item.title;
+            locSelect.appendChild(opt);
+        });
+
+        locSelect.disabled = filtered.length === 0;
+    };
+
+    catSelect.addEventListener('change', () => {
+        renderLocations(catSelect.value);
+    });
 }
 
 function initCookieNotice() {

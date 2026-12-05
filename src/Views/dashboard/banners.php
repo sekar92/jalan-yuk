@@ -19,21 +19,52 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
             <!-- Add New Featured Banner Form -->
             <section class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm">
                 <h2 class="text-base font-extrabold text-slate-900 mb-4">+ Tambah Tempat ke Banner Hero</h2>
+                <?php
+                $countByCategory = [];
+                $locationOptionsData = [];
+                foreach ($publishedLocations as $pl) {
+                    $cid = (int)$pl['category_id'];
+                    $countByCategory[$cid] = ($countByCategory[$cid] ?? 0) + 1;
+                    $locationOptionsData[] = [
+                        'id' => (int)$pl['id'],
+                        'title' => $pl['title'],
+                        'category_id' => $cid,
+                        'category_name' => $pl['category_name'],
+                    ];
+                }
+                ?>
                 <form action="/dashboard/banners" method="POST" enctype="multipart/form-data" class="space-y-4">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label for="location_id" class="form-label required">Pilih Tempat Terpublikasi</label>
-                            <select name="location_id" id="location_id" class="form-select" required>
-                                <option value="">-- Pilih Tempat --</option>
-                                <?php foreach ($publishedLocations as $pl): ?>
-                                    <option value="<?= $pl['id'] ?>"><?= htmlspecialchars($pl['title']) ?> (<?= htmlspecialchars($pl['category_name']) ?>)</option>
+                            <label for="banner_category_id" class="form-label required">1. Pilih Kategori</label>
+                            <select id="banner_category_id" class="form-select" required>
+                                <option value="">-- Pilih Kategori --</option>
+                                <?php foreach ($categories ?? [] as $cat): ?>
+                                    <?php $catCount = $countByCategory[(int)$cat['id']] ?? 0; ?>
+                                    <?php if ($catCount > 0): ?>
+                                        <option value="<?= (int)$cat['id'] ?>">
+                                            <?= htmlspecialchars($cat['name']) ?> (<?= $catCount ?> tempat)
+                                        </option>
+                                    <?php endif; ?>
                                 <?php endforeach; ?>
                             </select>
                         </div>
                         <div>
-                            <label for="badge_text" class="form-label">Label Badge Promosi</label>
-                            <input type="text" name="badge_text" id="badge_text" class="form-control" value="Tempat Pilihan Minggu Ini" placeholder="Contoh: Rekomendasi Editor, Hidden Gem...">
+                            <label for="location_id" class="form-label required">2. Pilih Tempat Terpublikasi</label>
+                            <select name="location_id"
+                                    id="location_id"
+                                    class="form-select disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"
+                                    data-locations="<?= htmlspecialchars(json_encode($locationOptionsData, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>"
+                                    disabled
+                                    required>
+                                <option value="">-- Pilih Kategori Terlebih Dahulu --</option>
+                            </select>
                         </div>
+                    </div>
+
+                    <div>
+                        <label for="badge_text" class="form-label">Label Badge Promosi</label>
+                        <input type="text" name="badge_text" id="badge_text" class="form-control" value="Tempat Pilihan Minggu Ini" placeholder="Contoh: Rekomendasi Editor, Hidden Gem...">
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">

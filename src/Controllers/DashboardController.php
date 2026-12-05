@@ -6,6 +6,7 @@ use App\Config\Database;
 use App\Helpers\Auth;
 use App\Helpers\Mailer;
 use App\Models\ActivityLog;
+use App\Models\Category;
 use App\Models\FeaturedBanner;
 use App\Models\Location;
 use App\Models\SiteSetting;
@@ -122,6 +123,7 @@ class DashboardController
         $this->ensureStaff();
         $banners = FeaturedBanner::all();
         $publishedLocations = Location::allPublished();
+        $categories = Category::all();
         require_once dirname(__DIR__) . '/Views/dashboard/banners.php';
     }
 
