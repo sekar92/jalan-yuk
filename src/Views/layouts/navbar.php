@@ -11,20 +11,40 @@ $siteName = SiteSetting::get('site_name', 'Jalan Yuk!');
 
 <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <!-- Logo -->
-        <a href="/" class="flex items-center gap-2 text-slate-900 font-extrabold text-xl tracking-tight group shrink-0" aria-label="Jalan Yuk Beranda">
-            <?php if (!empty($siteLogo)): ?>
-                <img src="/uploads/site/<?= htmlspecialchars($siteLogo) ?>" alt="<?= htmlspecialchars($siteName) ?>" class="h-9 w-auto max-w-[140px] object-contain">
-            <?php else: ?>
-                <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform duration-200">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path>
-                        <circle cx="12" cy="10" r="3"></circle>
+        <!-- Left: Mobile Dashboard Hamburger (Admin/Moderator) + Logo -->
+        <div class="flex items-center gap-2 shrink-0">
+            <?php if (Auth::isModerator() || Auth::isAdmin()): ?>
+                <button
+                    type="button"
+                    data-open-dashboard-drawer
+                    aria-label="Buka Menu Dashboard"
+                    aria-expanded="false"
+                    aria-controls="dashboard-mobile-drawer"
+                    class="lg:hidden w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-600 border border-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+                    title="Menu Dashboard"
+                >
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
                     </svg>
-                </div>
-                <span>Jalan<span class="text-blue-600">Yuk!</span></span>
+                </button>
             <?php endif; ?>
-        </a>
+
+            <a href="/" class="flex items-center gap-2 text-slate-900 font-extrabold text-xl tracking-tight group shrink-0" aria-label="Jalan Yuk Beranda">
+                <?php if (!empty($siteLogo)): ?>
+                    <img src="/uploads/site/<?= htmlspecialchars($siteLogo) ?>" alt="<?= htmlspecialchars($siteName) ?>" class="h-9 w-auto max-w-[140px] object-contain">
+                <?php else: ?>
+                    <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform duration-200">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path>
+                            <circle cx="12" cy="10" r="3"></circle>
+                        </svg>
+                    </div>
+                    <span>Jalan<span class="text-blue-600">Yuk!</span></span>
+                <?php endif; ?>
+            </a>
+        </div>
 
         <!-- Desktop Navigation -->
         <nav class="hidden md:flex items-center gap-1.5" aria-label="Menu Utama">
@@ -128,6 +148,8 @@ $siteName = SiteSetting::get('site_name', 'Jalan Yuk!');
         </div>
     </div>
 </header>
+
+<?php require_once dirname(__DIR__) . '/dashboard/_drawer.php'; ?>
 
 <?php if ($flash): ?>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">

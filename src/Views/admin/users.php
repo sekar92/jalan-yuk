@@ -6,6 +6,9 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
 ?>
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
+    <div class="flex flex-col lg:flex-row gap-6">
+        <?php require_once dirname(__DIR__) . '/dashboard/_sidebar.php'; ?>
+        <div class="flex-1 min-w-0">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Manajemen Pengguna</h1>
@@ -73,6 +76,8 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                     <?php endforeach; ?>
                 </tbody>
             </table>
+        </div>
+    </div>
         </div>
     </div>
 </main>

@@ -17,7 +17,10 @@ $actionBadge = static function (string $action): string {
 };
 ?>
 
-<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 space-y-6">
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
+    <div class="flex flex-col lg:flex-row gap-6">
+        <?php require_once dirname(__DIR__) . '/dashboard/_sidebar.php'; ?>
+        <div class="flex-1 min-w-0 space-y-6">
     <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Log Aktivitas Sistem</h1>
@@ -99,6 +102,8 @@ $actionBadge = static function (string $action): string {
                     <?php endif; ?>
                 </tbody>
             </table>
+        </div>
+    </div>
         </div>
     </div>
 </main>

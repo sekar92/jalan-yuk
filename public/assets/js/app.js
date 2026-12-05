@@ -5,6 +5,7 @@
 
 document.addEventListener('DOMContentLoaded', () => {
     initNavbarDropdowns();
+    initDashboardDrawer();
     initCoordinateExtractor();
     initDynamicMediaInputs();
     initSocialThumbnailFetcher();
@@ -73,6 +74,130 @@ function initNavbarDropdowns() {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             closeAllMenus();
+        }
+    });
+}
+
+/* -------------------------------------------------------------
+ * 0b. Mobile Dashboard Navigation Drawer (<dialog> + Swipe Close)
+ * ------------------------------------------------------------- */
+function initDashboardDrawer() {
+    const drawer = document.getElementById('dashboard-mobile-drawer');
+    if (!drawer) return;
+
+    const scroller = drawer.querySelector('.dashboard-drawer-scroller');
+    const sheet = drawer.querySelector('.dashboard-drawer-sheet');
+    const closeBtn = document.getElementById('dashboard-drawer-close');
+    const openBtns = document.querySelectorAll('[data-open-dashboard-drawer]');
+
+    if (!scroller || !sheet || openBtns.length === 0) return;
+
+    let hasEnteredView = false;
+    const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const supportsInitialTarget = Boolean(window.CSS && CSS.supports && CSS.supports('scroll-initial-target', 'nearest'));
+    const supportsScrollTimeline = Boolean(window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()'));
+
+    const setExpanded = (expanded) => {
+        openBtns.forEach((btn) => btn.setAttribute('aria-expanded', expanded ? 'true' : 'false'));
+    };
+
+    const updateBackdropFallback = () => {
+        if (supportsScrollTimeline) return;
+        const maxScroll = sheet.offsetWidth || 1;
+        const progress = Math.min(1, Math.max(0, 1 - (scroller.scrollLeft / maxScroll)));
+        drawer.style.setProperty('--drawer-backdrop', (0.5 * progress).toFixed(3));
+    };
+
+    if (!supportsScrollTimeline) {
+        scroller.addEventListener('scroll', updateBackdropFallback, { passive: true });
+    }
+
+    const observer = new IntersectionObserver(
+        ([entry]) => {
+            if (entry.isIntersecting) {
+                hasEnteredView = true;
+            } else if (drawer.open && hasEnteredView) {
+                hasEnteredView = false;
+                drawer.close();
+                setExpanded(false);
+            }
+        },
+        { root: drawer, threshold: 0.02 }
+    );
+    observer.observe(sheet);
+
+    const openDrawer = () => {
+        if (drawer.open) return;
+        hasEnteredView = false;
+        drawer.showModal();
+        setExpanded(true);
+
+        if (reducedMotion()) {
+            scroller.scrollTo({ left: 0, behavior: 'instant' });
+            hasEnteredView = true;
+            updateBackdropFallback();
+            return;
+        }
+
+        if (!supportsInitialTarget) {
+            scroller.scrollTo({ left: sheet.offsetWidth, behavior: 'instant' });
+            updateBackdropFallback();
+        }
+
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                scroller.scrollTo({ left: 0, behavior: 'smooth' });
+            });
+        });
+    };
+
+    const closeDrawer = () => {
+        if (!drawer.open) return;
+        if (!hasEnteredView || reducedMotion()) {
+            hasEnteredView = false;
+            drawer.close();
+            setExpanded(false);
+            return;
+        }
+        scroller.scrollTo({ left: sheet.offsetWidth, behavior: 'smooth' });
+        setTimeout(() => {
+            if (drawer.open && scroller.scrollLeft >= sheet.offsetWidth - 4) {
+                hasEnteredView = false;
+                drawer.close();
+                setExpanded(false);
+            }
+        }, 450);
+    };
+
+    openBtns.forEach((btn) => {
+        btn.addEventListener('click', openDrawer);
+    });
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', closeDrawer);
+    }
+
+    drawer.addEventListener('click', (e) => {
+        if (!sheet.contains(e.target)) {
+            closeDrawer();
+        }
+    });
+
+    drawer.addEventListener('cancel', (e) => {
+        e.preventDefault();
+        closeDrawer();
+    });
+
+    drawer.addEventListener('close', () => {
+        hasEnteredView = false;
+        setExpanded(false);
+    });
+
+    window.addEventListener('resize', () => {
+        if (drawer.open && window.innerWidth >= 1024) {
+            hasEnteredView = false;
+            drawer.close();
+            setExpanded(false);
         }
     });
 }
