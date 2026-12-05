@@ -1,5 +1,6 @@
 <?php
-$pageTitle = htmlspecialchars($aboutTitle) . ' - Jalan Yuk!';
+$pageTitle = mb_strimwidth($aboutTitle . ' - Jalan Yuk!', 0, 60, '...');
+$metaDescription = 'Kenali tujuan platform kurasi tempat Jalan Yuk! untuk menyimpan link Google Maps, ulasan komunitas, dan tim pengelolanya.';
 require_once dirname(__DIR__) . '/layouts/header.php';
 require_once dirname(__DIR__) . '/layouts/navbar.php';
 ?>

@@ -3,7 +3,9 @@ use App\Helpers\Auth;
 use App\Models\Location;
 
 $displayName = !empty($profileUser['full_name']) ? $profileUser['full_name'] : $profileUser['username'];
-$pageTitle = htmlspecialchars($displayName) . ' (@' . htmlspecialchars($profileUser['username']) . ') - Profil Kurator Jalan Yuk!';
+$pageTitle = mb_strimwidth($displayName . ' (@' . $profileUser['username'] . ') - Jalan Yuk!', 0, 60, '...');
+$metaDescription = mb_strimwidth('Profil kurator ' . $displayName . ' di Jalan Yuk!. Lihat daftar tempat rekomendasi favorit dan statistik kurasinya.', 0, 155, '...');
+$ogType = 'profile';
 require_once dirname(__DIR__) . '/layouts/header.php';
 require_once dirname(__DIR__) . '/layouts/navbar.php';
 

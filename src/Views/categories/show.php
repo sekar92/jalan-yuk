@@ -1,7 +1,8 @@
 <?php
 use App\Models\Location;
 
-$pageTitle = 'Peringkat ' . htmlspecialchars($category['name']) . ' - Jalan Yuk!';
+$pageTitle = mb_strimwidth('Peringkat ' . $category['name'] . ' - Jalan Yuk!', 0, 60, '...');
+$metaDescription = mb_strimwidth('Daftar tempat terbaik kategori ' . $category['name'] . ' berdasarkan jumlah Love dan rating komunitas di Jalan Yuk!.', 0, 155, '...');
 require_once dirname(__DIR__) . '/layouts/header.php';
 require_once dirname(__DIR__) . '/layouts/navbar.php';
 ?>

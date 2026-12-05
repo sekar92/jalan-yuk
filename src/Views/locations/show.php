@@ -3,7 +3,16 @@ use App\Helpers\Auth;
 use App\Helpers\MediaHelper;
 use App\Models\Location;
 
-$pageTitle = htmlspecialchars($location['title']) . ' - Jalan Yuk!';
+$pageTitle = mb_strimwidth($location['title'] . ' - Jalan Yuk!', 0, 60, '...');
+$rawLocDesc = trim((string)($location['description'] ?? ''));
+$metaDescription = $rawLocDesc !== ''
+    ? mb_strimwidth($rawLocDesc, 0, 155, '...')
+    : mb_strimwidth('Lihat detail lokasi, rute Google Maps, ulasan, dan video ' . $location['title'] . ' di Jalan Yuk!.', 0, 155, '...');
+$ogType = 'article';
+$locOgImg = Location::resolveThumbnailSrc($location);
+if (!empty($locOgImg)) {
+    $ogImage = $locOgImg;
+}
 require_once dirname(__DIR__) . '/layouts/header.php';
 require_once dirname(__DIR__) . '/layouts/navbar.php';
 

@@ -1,5 +1,6 @@
 <?php
-$pageTitle = 'Master Map View - Jalan Yuk!';
+$pageTitle = 'Peta Master Lokasi Interaktif - Jalan Yuk!';
+$metaDescription = 'Jelajahi seluruh tempat rekomendasi, kuliner, dan wisata kurasi komunitas Jalan Yuk! langsung di peta interaktif.';
 require_once dirname(__DIR__) . '/layouts/header.php';
 require_once dirname(__DIR__) . '/layouts/navbar.php';
 ?>

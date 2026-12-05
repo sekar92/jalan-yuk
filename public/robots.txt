@@ -1,0 +1,18 @@
+User-agent: *
+Allow: /
+
+# Halaman privat, autentikasi, dashboard, dan endpoint sistem
+Disallow: /login
+Disallow: /register
+Disallow: /logout
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /profile/
+Disallow: /my-locations
+Disallow: /locations/create
+Disallow: /dashboard
+Disallow: /admin
+Disallow: /moderator
+Disallow: /api/
+
+Sitemap: https://jalanyuk.kelautan.id/sitemap.xml

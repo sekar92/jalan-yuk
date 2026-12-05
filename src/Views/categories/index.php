@@ -1,5 +1,6 @@
 <?php
-$pageTitle = 'Peringkat Kategori - Jalan Yuk!';
+$pageTitle = 'Peringkat Tempat per Kategori - Jalan Yuk!';
+$metaDescription = 'Jelajahi peringkat tempat terbaik berdasarkan kategori, jumlah Love, dan skor bintang ulasan komunitas Jalan Yuk!.';
 require_once dirname(__DIR__) . '/layouts/header.php';
 require_once dirname(__DIR__) . '/layouts/navbar.php';
 ?>

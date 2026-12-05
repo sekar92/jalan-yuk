@@ -1,5 +1,6 @@
 <?php
-$pageTitle = 'Jalan Yuk! - Jelajahi Tempat & Rekomendasi Menarik';
+$pageTitle = 'Jalan Yuk! - Simpan Link Google Maps & Wishlist Lokasi';
+$metaDescription = 'Kelola link Google Maps, catatan detail, kategori khusus, hingga embed video TikTok, Instagram, dan YouTube dalam satu aplikasi web praktis.';
 require_once dirname(__DIR__) . '/layouts/header.php';
 require_once dirname(__DIR__) . '/layouts/navbar.php';
 

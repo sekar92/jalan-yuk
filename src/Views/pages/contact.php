@@ -1,5 +1,6 @@
 <?php
-$pageTitle = 'Kontak Kami - Jalan Yuk!';
+$pageTitle = 'Kontak Resmi Pengelola - Jalan Yuk!';
+$metaDescription = 'Hubungi tim pengelola Jalan Yuk! untuk pertanyaan, masukan fitur, kerja sama kurasi tempat, atau pelaporan konten.';
 require_once dirname(__DIR__) . '/layouts/header.php';
 require_once dirname(__DIR__) . '/layouts/navbar.php';
 ?>

@@ -1,5 +1,6 @@
 <?php
-$pageTitle = htmlspecialchars($faqTitle) . ' - Jalan Yuk!';
+$pageTitle = mb_strimwidth($faqTitle . ' - Jalan Yuk!', 0, 60, '...');
+$metaDescription = 'Panduan lengkap cara menyimpan link Google Maps, embed video TikTok/IG/YouTube, serta fitur kurasi komunitas Jalan Yuk!.';
 require_once dirname(__DIR__) . '/layouts/header.php';
 require_once dirname(__DIR__) . '/layouts/navbar.php';
 
