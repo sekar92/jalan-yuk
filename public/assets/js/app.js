@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initMasterMap();
     initImagePreview();
     initGalleryUploads();
+    initAjaxMediaDelete();
     initPhotoLightbox();
     initFeaturedCarousel();
     initCookieNotice();
@@ -1149,6 +1150,61 @@ function initGalleryUploads() {
             }
         });
     }
+}
+
+function initAjaxMediaDelete() {
+    const buttons = document.querySelectorAll('[data-ajax-delete-media]');
+    if (buttons.length === 0) return;
+
+    buttons.forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            const mediaId = btn.dataset.mediaId;
+            const locationId = btn.dataset.locationId;
+            if (!mediaId || !locationId) return;
+
+            if (!window.confirm('Hapus media ini? (Perubahan teks yang belum disimpan akan tetap aman)')) {
+                return;
+            }
+
+            btn.disabled = true;
+            const row = btn.closest('[data-media-item]');
+            if (row) row.classList.add('opacity-50');
+
+            try {
+                const fd = new FormData();
+                fd.append('location_id', locationId);
+
+                const res = await fetch(`/locations/media/${mediaId}/delete`, {
+                    method: 'POST',
+                    body: fd,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const data = await res.json();
+                if (res.ok && data && data.success) {
+                    if (row) row.remove();
+                    const list = document.getElementById('existing-media-list');
+                    const section = document.getElementById('existing-media-section');
+                    if (list && section && list.children.length === 0) {
+                        section.remove();
+                    }
+                } else {
+                    if (row) row.classList.remove('opacity-50');
+                    btn.disabled = false;
+                    alert((data && data.error) || 'Gagal menghapus media.');
+                }
+            } catch (err) {
+                console.error('AJAX delete media error:', err);
+                if (row) row.classList.remove('opacity-50');
+                btn.disabled = false;
+                alert('Terjadi kesalahan jaringan saat menghapus media.');
+            }
+        });
+    });
 }
 
 /* -------------------------------------------------------------

@@ -115,16 +115,23 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                 <legend class="text-xs font-bold uppercase tracking-wider text-blue-600 px-2">3. Kelola Media Tersemat</legend>
 
                 <?php if (!empty($location['media'])): ?>
-                    <div>
+                    <div id="existing-media-section">
                         <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Media Saat Ini:</h4>
-                        <div class="space-y-2">
+                        <div id="existing-media-list" class="space-y-2">
                             <?php foreach ($location['media'] as $med): ?>
-                                <div class="flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200 text-xs">
+                                <div class="flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200 text-xs transition-opacity duration-200" data-media-item="<?= $med['id'] ?>">
                                     <div class="flex items-center gap-2 overflow-hidden mr-2 min-w-0">
                                         <span class="media-tag media-tag-<?= strtolower($med['media_type']) ?> shrink-0"><?= htmlspecialchars($med['media_type']) ?></span>
                                         <span class="truncate text-slate-600 max-w-xs" title="<?= htmlspecialchars($med['media_url']) ?>"><?= htmlspecialchars($med['media_url']) ?></span>
                                     </div>
-                                    <button type="submit" form="delete-media-<?= $med['id'] ?>" class="shrink-0 w-7 h-7 inline-flex items-center justify-center text-red-500 hover:text-red-700 hover:bg-red-50 font-bold rounded-lg text-base cursor-pointer" aria-label="Hapus media" title="Hapus media">&times;</button>
+                                    <button type="submit"
+                                            form="delete-media-<?= $med['id'] ?>"
+                                            data-ajax-delete-media
+                                            data-media-id="<?= $med['id'] ?>"
+                                            data-location-id="<?= $location['id'] ?>"
+                                            class="shrink-0 w-7 h-7 inline-flex items-center justify-center text-red-500 hover:text-red-700 hover:bg-red-50 font-bold rounded-lg text-base cursor-pointer"
+                                            aria-label="Hapus media"
+                                            title="Hapus media">&times;</button>
                                 </div>
                             <?php endforeach; ?>
                         </div>

@@ -359,7 +359,16 @@ class LocationController
 
     public function deleteMedia(int $mediaId): void
     {
+        $isAjax = (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest')
+            || str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
+
         if (!Auth::check()) {
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=utf-8');
+                http_response_code(401);
+                echo json_encode(['success' => false, 'error' => 'Silakan masuk terlebih dahulu.']);
+                exit;
+            }
             header('Location: /login');
             exit;
         }
@@ -367,11 +376,27 @@ class LocationController
         $locationId = (int)($_POST['location_id'] ?? 0);
         $location = Location::findWithDetails($locationId);
         if (!$location || !Auth::canManageLocation($location)) {
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=utf-8');
+                http_response_code(403);
+                echo json_encode(['success' => false, 'error' => 'Akses ditolak.']);
+                exit;
+            }
             http_response_code(403);
             exit;
         }
 
         LocationMedia::delete($mediaId);
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode([
+                'success' => true,
+                'media_id' => $mediaId,
+                'message' => 'Media berhasil dihapus.',
+            ]);
+            exit;
+        }
+
         Auth::setFlash('success', 'Media berhasil dihapus.');
         header('Location: /locations/' . $locationId . '/edit');
         exit;
