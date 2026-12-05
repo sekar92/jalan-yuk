@@ -22,9 +22,27 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
         </div>
     </div>
 
+    <!-- Filter Bar -->
+    <form action="/admin/users" method="GET" class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm mb-5 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+        <div class="sm:col-span-2">
+            <label for="user-filter-role" class="form-label">Filter berdasarkan Role</label>
+            <select name="role" id="user-filter-role" class="form-select text-xs py-2">
+                <option value="">Semua Role</option>
+                <option value="Admin" <?= ($roleFilter ?? '') === 'Admin' ? 'selected' : '' ?>>Admin</option>
+                <option value="Moderator" <?= ($roleFilter ?? '') === 'Moderator' ? 'selected' : '' ?>>Moderator</option>
+                <option value="Contributor" <?= ($roleFilter ?? '') === 'Contributor' ? 'selected' : '' ?>>Contributor</option>
+            </select>
+        </div>
+        <div class="flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm flex-1">Filter</button>
+            <a href="/admin/users" class="btn btn-outline btn-sm">Reset</a>
+        </div>
+    </form>
+
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden" data-bulk-table>
         <form id="bulk-form-users" action="/admin/users/bulk-action" method="POST" data-bulk-form class="px-4 sm:px-5 py-3 bg-slate-50/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <input type="hidden" name="page" value="<?= (int)($currentPage ?? 1) ?>">
+            <input type="hidden" name="filter_role" value="<?= htmlspecialchars($roleFilter ?? '') ?>">
             <div class="flex items-center gap-2 text-xs text-slate-600">
                 <span class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-slate-200 text-slate-700 font-bold" data-bulk-count>0</span>
                 <span>pengguna dipilih di halaman ini</span>

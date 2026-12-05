@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Helpers\Auth;
 use App\Models\ActivityLog;
+use App\Models\Category;
 use App\Models\Location;
 use App\Models\LocationMedia;
 
@@ -23,6 +24,26 @@ class ModeratorController
         $this->ensureModerator();
         $pendingLocations = Location::getPendingList();
         $allLocationsList = Location::allForModeration();
+
+        $statusFilter = trim($_GET['status'] ?? '');
+        if (!in_array($statusFilter, ['Pending', 'Published', 'Rejected'], true)) {
+            $statusFilter = '';
+        }
+        $categoryFilter = isset($_GET['category']) && is_numeric($_GET['category']) ? (int)$_GET['category'] : 0;
+
+        if ($statusFilter !== '' || $categoryFilter > 0) {
+            $allLocationsList = array_values(array_filter($allLocationsList, static function (array $loc) use ($statusFilter, $categoryFilter): bool {
+                if ($statusFilter !== '' && ($loc['approval_status'] ?? '') !== $statusFilter) {
+                    return false;
+                }
+                if ($categoryFilter > 0 && (int)($loc['category_id'] ?? 0) !== $categoryFilter) {
+                    return false;
+                }
+                return true;
+            }));
+        }
+
+        $categories = Category::all();
         $perPage = 10;
         $totalItems = count($allLocationsList);
         $totalPages = max(1, (int)ceil($totalItems / $perPage));
@@ -60,8 +81,11 @@ class ModeratorController
 
         $action = trim($_POST['bulk_action'] ?? '');
         $ids = array_values(array_unique(array_filter(array_map('intval', $_POST['ids'] ?? []), static fn($id) => $id > 0)));
-        $redirectPage = max(1, (int)($_POST['page'] ?? 1));
-        $redirectUrl = '/moderator/queue' . ($redirectPage > 1 ? '?page=' . $redirectPage : '');
+        $query = [];
+        if (!empty($_POST['filter_status'])) $query['status'] = trim($_POST['filter_status']);
+        if (!empty($_POST['filter_category']) && (int)$_POST['filter_category'] > 0) $query['category'] = (int)$_POST['filter_category'];
+        if (!empty($_POST['page']) && (int)$_POST['page'] > 1) $query['page'] = (int)$_POST['page'];
+        $redirectUrl = '/moderator/queue' . (!empty($query) ? '?' . http_build_query($query) : '');
 
         if (empty($ids) || empty($action)) {
             Auth::setFlash('warning', 'Pilih minimal satu lokasi dan aksi massal.');

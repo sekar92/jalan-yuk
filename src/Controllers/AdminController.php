@@ -24,6 +24,14 @@ class AdminController
     {
         $this->ensureAdmin();
         $allUsers = User::all();
+        $roleFilter = trim($_GET['role'] ?? '');
+        if (!in_array($roleFilter, ['Admin', 'Moderator', 'Contributor'], true)) {
+            $roleFilter = '';
+        }
+        if ($roleFilter !== '') {
+            $allUsers = array_values(array_filter($allUsers, static fn(array $u): bool => ($u['role'] ?? '') === $roleFilter));
+        }
+
         $perPage = 10;
         $totalItems = count($allUsers);
         $totalPages = max(1, (int)ceil($totalItems / $perPage));
@@ -114,8 +122,10 @@ class AdminController
 
         $action = trim($_POST['bulk_action'] ?? '');
         $ids = array_values(array_unique(array_filter(array_map('intval', $_POST['ids'] ?? []), static fn($id) => $id > 0)));
-        $redirectPage = max(1, (int)($_POST['page'] ?? 1));
-        $redirectUrl = '/admin/users' . ($redirectPage > 1 ? '?page=' . $redirectPage : '');
+        $query = [];
+        if (!empty($_POST['filter_role'])) $query['role'] = trim($_POST['filter_role']);
+        if (!empty($_POST['page']) && (int)$_POST['page'] > 1) $query['page'] = (int)$_POST['page'];
+        $redirectUrl = '/admin/users' . (!empty($query) ? '?' . http_build_query($query) : '');
 
         if (empty($ids) || empty($action)) {
             Auth::setFlash('warning', 'Pilih minimal satu pengguna dan aksi massal.');

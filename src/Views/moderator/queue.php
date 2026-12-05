@@ -99,9 +99,39 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
             <span>📋</span> Semua Riwayat Kiriman Lokasi
         </h2>
 
+        <!-- Filter Bar -->
+        <form action="/moderator/queue" method="GET" class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+                <label for="queue-filter-status" class="form-label">Status Kurasi</label>
+                <select name="status" id="queue-filter-status" class="form-select text-xs py-2">
+                    <option value="">Semua Status</option>
+                    <option value="Pending" <?= ($statusFilter ?? '') === 'Pending' ? 'selected' : '' ?>>Pending</option>
+                    <option value="Published" <?= ($statusFilter ?? '') === 'Published' ? 'selected' : '' ?>>Published</option>
+                    <option value="Rejected" <?= ($statusFilter ?? '') === 'Rejected' ? 'selected' : '' ?>>Rejected</option>
+                </select>
+            </div>
+            <div>
+                <label for="queue-filter-category" class="form-label">Kategori</label>
+                <select name="category" id="queue-filter-category" class="form-select text-xs py-2">
+                    <option value="">Semua Kategori</option>
+                    <?php foreach ($categories ?? [] as $cat): ?>
+                        <option value="<?= (int)$cat['id'] ?>" <?= (int)($categoryFilter ?? 0) === (int)$cat['id'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($cat['name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm flex-1">Filter</button>
+                <a href="/moderator/queue" class="btn btn-outline btn-sm">Reset</a>
+            </div>
+        </form>
+
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden" data-bulk-table>
             <form id="bulk-form-locations" action="/moderator/bulk-action" method="POST" data-bulk-form class="px-4 sm:px-5 py-3 bg-slate-50/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                 <input type="hidden" name="page" value="<?= (int)($currentPage ?? 1) ?>">
+                <input type="hidden" name="filter_status" value="<?= htmlspecialchars($statusFilter ?? '') ?>">
+                <input type="hidden" name="filter_category" value="<?= (int)($categoryFilter ?? 0) ?>">
                 <div class="flex items-center gap-2 text-xs text-slate-600">
                     <span class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-slate-200 text-slate-700 font-bold" data-bulk-count>0</span>
                     <span>lokasi dipilih di halaman ini</span>
