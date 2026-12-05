@@ -279,6 +279,10 @@ class App
             (new ModeratorController())->reject((int)$matches[1]);
             return;
         }
+        if (preg_match('~^/moderator/(\d+)/status$~', $uri, $matches) && $method === 'POST') {
+            (new ModeratorController())->updateStatus((int)$matches[1]);
+            return;
+        }
 
         // --- API Routes ---
         if ($uri === '/api/extract-coords' && $method === 'POST') {

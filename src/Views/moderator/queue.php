@@ -140,6 +140,7 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                     <select name="bulk_action" class="form-select text-xs py-1.5 w-auto min-w-[185px]" data-bulk-action-select required>
                         <option value="">-- Pilih Aksi Massal --</option>
                         <option value="approve">✓ Setujui (ACC) Terpilih</option>
+                        <option value="pending">⏳ Kembalikan ke Pending</option>
                         <option value="reject" data-confirm="Tandai semua lokasi yang dipilih sebagai Ditolak (Rejected)?">✕ Tolak (Reject) Terpilih</option>
                         <option value="delete" data-confirm="Hapus permanen semua lokasi yang dipilih beserta medianya?">🗑 Hapus Permanen Terpilih</option>
                     </select>
@@ -188,7 +189,20 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                                     </td>
                                     <td class="px-4 py-4 text-xs text-slate-500"><?= date('d M Y', strtotime($loc['created_at'])) ?></td>
                                     <td class="px-5 py-4 text-right">
-                                        <div class="inline-flex items-center gap-1.5">
+                                        <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                            <form action="/moderator/<?= $loc['id'] ?>/status" method="POST" class="inline-flex items-center">
+                                                <input type="hidden" name="page" value="<?= (int)($currentPage ?? 1) ?>">
+                                                <input type="hidden" name="filter_status" value="<?= htmlspecialchars($statusFilter ?? '') ?>">
+                                                <input type="hidden" name="filter_category" value="<?= (int)($categoryFilter ?? 0) ?>">
+                                                <select name="approval_status"
+                                                        onchange="this.form.submit()"
+                                                        aria-label="Ubah status kurasi <?= htmlspecialchars($loc['title']) ?>"
+                                                        class="text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 px-2 py-1 cursor-pointer hover:border-blue-400 focus:border-blue-500 focus:outline-none">
+                                                    <option value="Published" <?= $loc['approval_status'] === 'Published' ? 'selected' : '' ?>>Published</option>
+                                                    <option value="Pending" <?= $loc['approval_status'] === 'Pending' ? 'selected' : '' ?>>Pending</option>
+                                                    <option value="Rejected" <?= $loc['approval_status'] === 'Rejected' ? 'selected' : '' ?>>Rejected</option>
+                                                </select>
+                                            </form>
                                             <a href="/locations/<?= $loc['id'] ?>" class="btn btn-ghost btn-xs">Lihat</a>
                                             <a href="/locations/<?= $loc['id'] ?>/edit" class="btn btn-outline btn-xs">Koreksi/Edit</a>
                                         </div>

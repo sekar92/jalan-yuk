@@ -75,6 +75,39 @@ class ModeratorController
         exit;
     }
 
+    public function updateStatus(int $id): void
+    {
+        $this->ensureModerator();
+
+        $status = trim($_POST['approval_status'] ?? '');
+        $query = [];
+        if (!empty($_POST['filter_status'])) $query['status'] = trim($_POST['filter_status']);
+        if (!empty($_POST['filter_category']) && (int)$_POST['filter_category'] > 0) $query['category'] = (int)$_POST['filter_category'];
+        if (!empty($_POST['page']) && (int)$_POST['page'] > 1) $query['page'] = (int)$_POST['page'];
+        $redirectUrl = '/moderator/queue' . (!empty($query) ? '?' . http_build_query($query) : '');
+
+        if (!in_array($status, ['Pending', 'Published', 'Rejected'], true)) {
+            Auth::setFlash('danger', 'Status kurasi tidak valid.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        $loc = Location::findWithDetails($id);
+        if (!$loc) {
+            Auth::setFlash('danger', 'Lokasi tidak ditemukan.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        Location::updateApprovalStatus($id, $status);
+        ActivityLog::record('LOCATION_STATUS_CHANGE', 'location', $id, "Mengubah status kurasi '{$loc['title']}' menjadi {$status}");
+
+        $flashType = $status === 'Published' ? 'success' : ($status === 'Rejected' ? 'warning' : 'info');
+        Auth::setFlash($flashType, "Status lokasi \"{$loc['title']}\" berhasil diubah menjadi {$status}.");
+        header('Location: ' . $redirectUrl);
+        exit;
+    }
+
     public function bulkAction(): void
     {
         $this->ensureModerator();
@@ -104,6 +137,16 @@ class ModeratorController
                 ActivityLog::record('LOCATION_BULK_APPROVE', 'location', null, "Menyetujui (ACC) {$affected} lokasi secara massal");
             }
             Auth::setFlash('success', "{$affected} lokasi berhasil disetujui dan dipublikasikan.");
+        } elseif ($action === 'pending') {
+            foreach ($ids as $id) {
+                if (Location::updateApprovalStatus($id, 'Pending')) {
+                    $affected++;
+                }
+            }
+            if ($affected > 0) {
+                ActivityLog::record('LOCATION_BULK_PENDING', 'location', null, "Mengembalikan {$affected} lokasi ke antrean Pending secara massal");
+            }
+            Auth::setFlash('info', "{$affected} lokasi berhasil dikembalikan ke status Pending (Menunggu Kurasi).");
         } elseif ($action === 'reject') {
             foreach ($ids as $id) {
                 if (Location::updateApprovalStatus($id, 'Rejected')) {
