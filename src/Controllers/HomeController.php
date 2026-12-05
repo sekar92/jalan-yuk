@@ -25,7 +25,32 @@ class HomeController
             $filters['search'] = $search;
         }
 
-        $locations = Location::allPublished($filters);
+        $allLocations = Location::allPublished($filters);
+        $perPage = 9;
+        $totalItems = count($allLocations);
+        $totalPages = max(1, (int)ceil($totalItems / $perPage));
+        $currentPage = max(1, min($totalPages, (int)($_GET['page'] ?? 1)));
+        $offset = ($currentPage - 1) * $perPage;
+        $locations = array_slice($allLocations, $offset, $perPage);
+
+        if (($_GET['partial'] ?? '') === '1') {
+            ob_start();
+            foreach ($locations as $loc) {
+                require dirname(__DIR__) . '/Views/home/_location_card.php';
+            }
+            $html = ob_get_clean();
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode([
+                'success' => true,
+                'html' => $html,
+                'current_page' => $currentPage,
+                'total_pages' => $totalPages,
+                'total_items' => $totalItems,
+                'has_more' => $currentPage < $totalPages,
+            ]);
+            exit;
+        }
+
         $categories = Category::all();
         $featuredBanners = FeaturedBanner::allActive();
 

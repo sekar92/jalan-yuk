@@ -7,6 +7,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initNavbarDropdowns();
     initDashboardDrawer();
     initAdminBulkTables();
+    initExploreInfiniteScroll();
+    initBackToTop();
     initCoordinateExtractor();
     initDynamicMediaInputs();
     initSocialThumbnailFetcher();
@@ -282,6 +284,111 @@ function initAdminBulkTables() {
         });
 
         syncState();
+    });
+}
+
+/* -------------------------------------------------------------
+ * 0d. Jelajah Infinite Scroll & Back-to-Top Floating Icon
+ * ------------------------------------------------------------- */
+function initExploreInfiniteScroll() {
+    const grid = document.getElementById('explore-locations-grid');
+    const sentinel = document.getElementById('explore-scroll-sentinel');
+    const loader = document.getElementById('explore-scroll-loader');
+    const loadMoreBtn = document.getElementById('btn-explore-load-more');
+    const doneEl = document.getElementById('explore-scroll-done');
+
+    if (!grid || !sentinel) return;
+
+    let currentPage = parseInt(grid.dataset.currentPage || '1', 10);
+    const totalPages = parseInt(grid.dataset.totalPages || '1', 10);
+    let isLoading = false;
+
+    const loadNextPage = async () => {
+        if (isLoading || currentPage >= totalPages) return;
+        isLoading = true;
+        if (loader) {
+            loader.classList.remove('hidden');
+            loader.classList.add('inline-flex');
+        }
+        if (loadMoreBtn) loadMoreBtn.classList.add('hidden');
+
+        const nextPage = currentPage + 1;
+        const url = new URL(window.location.href);
+        url.searchParams.set('page', String(nextPage));
+        url.searchParams.set('partial', '1');
+
+        try {
+            const res = await fetch(url.toString(), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const data = await res.json();
+            if (data && data.success && data.html) {
+                const temp = document.createElement('div');
+                temp.innerHTML = data.html;
+                while (temp.firstElementChild) {
+                    grid.appendChild(temp.firstElementChild);
+                }
+                currentPage = data.current_page || nextPage;
+                grid.dataset.currentPage = String(currentPage);
+
+                if (!data.has_more || currentPage >= totalPages) {
+                    sentinel.classList.add('hidden');
+                    if (doneEl) doneEl.classList.remove('hidden');
+                    observer.disconnect();
+                } else if (loadMoreBtn) {
+                    loadMoreBtn.classList.remove('hidden');
+                }
+            }
+        } catch (err) {
+            console.error('Failed to load more explore locations:', err);
+            if (loadMoreBtn) loadMoreBtn.classList.remove('hidden');
+        } finally {
+            isLoading = false;
+            if (loader) {
+                loader.classList.add('hidden');
+                loader.classList.remove('inline-flex');
+            }
+        }
+    };
+
+    const observer = new IntersectionObserver(
+        (entries) => {
+            if (entries.some((e) => e.isIntersecting)) {
+                loadNextPage();
+            }
+        },
+        { rootMargin: '220px 0px' }
+    );
+
+    if (currentPage < totalPages) {
+        observer.observe(sentinel);
+    }
+
+    if (loadMoreBtn) {
+        loadMoreBtn.addEventListener('click', loadNextPage);
+    }
+}
+
+function initBackToTop() {
+    const btn = document.getElementById('btn-back-to-top');
+    if (!btn) return;
+
+    const toggleVisibility = () => {
+        const visible = window.scrollY > 280;
+        btn.classList.toggle('opacity-100', visible);
+        btn.classList.toggle('translate-y-0', visible);
+        btn.classList.toggle('pointer-events-auto', visible);
+        btn.classList.toggle('opacity-0', !visible);
+        btn.classList.toggle('translate-y-3', !visible);
+        btn.classList.toggle('pointer-events-none', !visible);
+    };
+
+    window.addEventListener('scroll', toggleVisibility, { passive: true });
+    toggleVisibility();
+
+    btn.addEventListener('click', () => {
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
     });
 }
 

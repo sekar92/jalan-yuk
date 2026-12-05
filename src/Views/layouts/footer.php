@@ -51,6 +51,17 @@ $cookieText = \App\Models\SiteSetting::get(
     </div>
 <?php endif; ?>
 
+<!-- Back to Top Floating Button -->
+<button type="button"
+        id="btn-back-to-top"
+        class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-40 w-11 h-11 rounded-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-xl flex items-center justify-center transition-all duration-200 opacity-0 translate-y-3 pointer-events-none cursor-pointer"
+        aria-label="Kembali ke atas"
+        title="Kembali ke atas">
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="18 15 12 9 6 15"></polyline>
+    </svg>
+</button>
+
 <!-- Bottom Navigation Bar for Mobile (PWA standard) -->
 <nav class="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-white/95 backdrop-blur-md border-t border-slate-200/80 z-40 flex items-center justify-around px-2 shadow-lg" aria-label="Navigasi Bawah Mobile">
     <a href="/" class="flex flex-col items-center justify-center flex-1 py-1 text-[11px] font-semibold transition-colors <?= parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/' ? 'text-blue-600' : 'text-slate-500 hover:text-slate-900' ?>">
