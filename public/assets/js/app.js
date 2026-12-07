@@ -791,15 +791,118 @@ function initMasterMap() {
     window.addEventListener('resize', () => { map.invalidateSize(); });
 
     let markersLayer = L.layerGroup().addTo(map);
+    let userMarkerLayer = L.layerGroup().addTo(map);
     let markerInstances = {};
+    let allLocations = [];
+    let userCoords = null;
+    let viewportFilterActive = false;
 
     const categorySelect = document.getElementById('map-filter-category');
     const statusSelect = document.getElementById('map-filter-status');
     const searchInput = document.getElementById('map-search-query');
     const sidebarList = document.getElementById('map-spots-sidebar-list');
     const countIndicator = document.getElementById('spots-count-indicator');
+    const btnNearby = document.getElementById('btn-map-nearby');
+    const btnAll = document.getElementById('btn-map-all');
 
-    async function loadMapData() {
+    function calcDistanceKm(lat1, lon1, lat2, lon2) {
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const R = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatDistance(km) {
+        if (km === null || km === undefined || isNaN(km)) return '';
+        return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+    }
+
+    function updateModeButtons() {
+        if (btnNearby && btnAll) {
+            if (viewportFilterActive) {
+                btnNearby.className = 'px-2 py-1 rounded-md text-[11px] font-bold bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer';
+                btnAll.className = 'px-2 py-1 rounded-md text-[11px] font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition-colors cursor-pointer';
+            } else {
+                btnNearby.className = 'px-2 py-1 rounded-md text-[11px] font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition-colors cursor-pointer';
+                btnAll.className = 'px-2 py-1 rounded-md text-[11px] font-bold bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer';
+            }
+        }
+    }
+
+    function getVisibleLocations() {
+        let list = allLocations.map((loc) => ({
+            ...loc,
+            _distanceKm: userCoords ? calcDistanceKm(userCoords.lat, userCoords.lng, Number(loc.latitude), Number(loc.longitude)) : null
+        }));
+
+        if (viewportFilterActive) {
+            const bounds = map.getBounds();
+            list = list.filter((loc) => bounds.contains([Number(loc.latitude), Number(loc.longitude)]));
+        }
+
+        if (userCoords) {
+            list.sort((a, b) => a._distanceKm - b._distanceKm);
+        }
+
+        return list;
+    }
+
+    function applyFilterAndRender(shouldFitBounds = false) {
+        const visible = getVisibleLocations();
+        renderMapMarkers(visible, shouldFitBounds);
+        renderSidebarList(visible);
+        updateModeButtons();
+    }
+
+    function drawUserLocation(lat, lng) {
+        userMarkerLayer.clearLayers();
+        L.circle([lat, lng], {
+            radius: 500,
+            color: '#2563eb',
+            fillColor: '#3b82f6',
+            fillOpacity: 0.12,
+            weight: 1.5
+        }).addTo(userMarkerLayer);
+
+        const userDot = L.circleMarker([lat, lng], {
+            radius: 8,
+            color: '#ffffff',
+            weight: 2.5,
+            fillColor: '#2563eb',
+            fillOpacity: 1
+        }).addTo(userMarkerLayer);
+        userDot.bindPopup('<strong>📍 Lokasi Anda Saat Ini</strong>');
+    }
+
+    function locateUser(focusMap = true) {
+        if (!navigator.geolocation) {
+            if (focusMap) alert('Browser Anda tidak mendukung deteksi lokasi (Geolocation).');
+            return;
+        }
+        if (countIndicator) countIndicator.textContent = 'Mendeteksi lokasi Anda...';
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                userCoords = {
+                    lat: pos.coords.latitude,
+                    lng: pos.coords.longitude
+                };
+                drawUserLocation(userCoords.lat, userCoords.lng);
+                viewportFilterActive = true;
+                map.setView([userCoords.lat, userCoords.lng], 13);
+                applyFilterAndRender(false);
+            },
+            () => {
+                viewportFilterActive = false;
+                applyFilterAndRender(allLocations.length > 0);
+            },
+            { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+        );
+    }
+
+    async function loadMapData(shouldFitOnAll = true) {
         const params = new URLSearchParams();
         if (categorySelect && categorySelect.value) params.set('category', categorySelect.value);
         if (statusSelect && statusSelect.value) params.set('status', statusSelect.value);
@@ -810,10 +913,9 @@ function initMasterMap() {
         try {
             const res = await fetch(`/api/map-locations?${params.toString()}`, { cache: 'no-store' });
             const data = await res.json();
-            const locations = data.locations || [];
+            allLocations = data.locations || [];
 
-            renderMapMarkers(locations);
-            renderSidebarList(locations);
+            applyFilterAndRender(!viewportFilterActive && shouldFitOnAll);
             setTimeout(() => { map.invalidateSize(); }, 200);
         } catch (err) {
             console.error('Failed to load map data:', err);
@@ -821,16 +923,21 @@ function initMasterMap() {
         }
     }
 
-    function renderMapMarkers(locations) {
+    function renderMapMarkers(locations, shouldFitBounds = false) {
         markersLayer.clearLayers();
         markerInstances = {};
 
-        if (locations.length === 0) {
-            if (countIndicator) countIndicator.textContent = '0 tempat ditemukan di peta';
-            return;
+        if (countIndicator) {
+            if (viewportFilterActive) {
+                countIndicator.textContent = `${locations.length} tempat di area peta ini (zoom out untuk lainnya)`;
+            } else {
+                countIndicator.textContent = `${locations.length} tempat ditemukan di peta`;
+            }
         }
 
-        if (countIndicator) countIndicator.textContent = `${locations.length} tempat ditemukan di peta`;
+        if (locations.length === 0) {
+            return;
+        }
 
         const bounds = [];
 
@@ -842,12 +949,13 @@ function initMasterMap() {
             const marker = L.marker([lat, lng]);
 
             const statusBadge = loc.visit_status === 'Favorite' ? '⭐ Favorite' : (loc.visit_status === 'Visited' ? '✅ Visited' : '📌 Wishlist');
+            const distText = loc._distanceKm !== null && loc._distanceKm !== undefined ? ` &bull; 📍 ${formatDistance(loc._distanceKm)}` : '';
 
             const popupContent = `
                 <div class="map-popup-card">
                     <span class="badge badge-category" style="margin-bottom: 4px;">${escapeHtml(loc.category_name)}</span>
                     <h4 class="popup-title">${escapeHtml(loc.title)}</h4>
-                    <span class="badge badge-status-${loc.visit_status.toLowerCase()}">${statusBadge}</span>
+                    <span class="badge badge-status-${loc.visit_status.toLowerCase()}">${statusBadge}${distText}</span>
                     ${loc.personal_notes ? `<p class="popup-notes">💡 ${escapeHtml(loc.personal_notes)}</p>` : ''}
                     <div class="popup-actions">
                         <a href="${loc.detail_url}" class="btn btn-primary btn-xs" style="color: #ffffff !important;">Buka Detail</a>
@@ -864,7 +972,7 @@ function initMasterMap() {
             markerInstances[loc.id] = marker;
         });
 
-        if (bounds.length > 0) {
+        if (shouldFitBounds && bounds.length > 0) {
             map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
         }
     }
@@ -885,7 +993,9 @@ function initMasterMap() {
         sidebarList.innerHTML = '';
 
         if (locations.length === 0) {
-            sidebarList.innerHTML = '<div style="padding: 1.5rem; color: var(--slate-500); text-align: center;">Tidak ada tempat yang sesuai dengan filter.</div>';
+            sidebarList.innerHTML = viewportFilterActive
+                ? '<div style="padding: 1.5rem; color: #64748b; text-align: center; font-size: 12px;">Belum ada tempat di area peta ini. Silakan <strong>zoom out</strong> / geser peta, atau klik <strong>Semua</strong>.</div>'
+                : '<div style="padding: 1.5rem; color: var(--slate-500); text-align: center;">Tidak ada tempat yang sesuai dengan filter.</div>';
             return;
         }
 
@@ -895,12 +1005,16 @@ function initMasterMap() {
             item.dataset.id = loc.id;
 
             const statusBadge = loc.visit_status === 'Favorite' ? '⭐' : (loc.visit_status === 'Visited' ? '✅' : '📌');
+            const distBadge = loc._distanceKm !== null && loc._distanceKm !== undefined
+                ? `<span class="text-[11px] font-bold text-blue-600 ml-auto">📍 ${formatDistance(loc._distanceKm)}</span>`
+                : '';
 
             item.innerHTML = `
                 <div class="spot-item-title">${escapeHtml(loc.title)}</div>
                 <div class="spot-item-meta">
                     <span class="badge badge-category">${escapeHtml(loc.category_name)}</span>
                     <span class="badge badge-status-${loc.visit_status.toLowerCase()}">${statusBadge} ${loc.visit_status}</span>
+                    ${distBadge}
                 </div>
             `;
 
@@ -909,7 +1023,7 @@ function initMasterMap() {
 
                 const marker = markerInstances[loc.id];
                 if (marker) {
-                    map.setView([loc.latitude, loc.longitude], 15);
+                    map.setView([loc.latitude, loc.longitude], Math.max(map.getZoom(), 15));
                     marker.openPopup();
                 }
             });
@@ -918,20 +1032,48 @@ function initMasterMap() {
         });
     }
 
+    // Re-filter markers & sidebar when user zooms out or pans the map in Nearby/Viewport mode
+    map.on('moveend', () => {
+        if (viewportFilterActive) {
+            applyFilterAndRender(false);
+        }
+    });
+
+    if (btnNearby) {
+        btnNearby.addEventListener('click', () => {
+            if (userCoords) {
+                viewportFilterActive = true;
+                map.setView([userCoords.lat, userCoords.lng], 13);
+                applyFilterAndRender(false);
+            } else {
+                locateUser(true);
+            }
+        });
+    }
+
+    if (btnAll) {
+        btnAll.addEventListener('click', () => {
+            viewportFilterActive = false;
+            applyFilterAndRender(true);
+        });
+    }
+
     // Event listeners
-    if (categorySelect) categorySelect.addEventListener('change', loadMapData);
-    if (statusSelect) statusSelect.addEventListener('change', loadMapData);
+    if (categorySelect) categorySelect.addEventListener('change', () => loadMapData(true));
+    if (statusSelect) statusSelect.addEventListener('change', () => loadMapData(true));
 
     let debounceTimer;
     if (searchInput) {
         searchInput.addEventListener('input', () => {
             clearTimeout(debounceTimer);
-            debounceTimer = setTimeout(loadMapData, 350);
+            debounceTimer = setTimeout(() => loadMapData(true), 350);
         });
     }
 
-    // Initial load
-    loadMapData();
+    // Initial load: fetch all locations + try centering on user's geolocation
+    loadMapData(true).then(() => {
+        locateUser(false);
+    });
 }
 
 /* -------------------------------------------------------------

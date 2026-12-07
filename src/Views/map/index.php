@@ -42,8 +42,16 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
 
         <!-- List of Pins in Sidebar -->
         <div class="map-spots-list-wrapper">
-            <div class="px-4 py-2 bg-slate-100/80 border-b border-slate-200 text-xs font-semibold text-slate-600">
-                <span id="spots-count-indicator">Memuat lokasi...</span>
+            <div class="px-4 py-2.5 bg-slate-100/80 border-b border-slate-200 flex items-center justify-between gap-2">
+                <span id="spots-count-indicator" class="text-xs font-semibold text-slate-600">Memuat lokasi...</span>
+                <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" id="btn-map-nearby" class="px-2 py-1 rounded-md text-[11px] font-bold bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer" title="Fokus ke lokasi saya saat ini">
+                        📍 Dekat Saya
+                    </button>
+                    <button type="button" id="btn-map-all" class="px-2 py-1 rounded-md text-[11px] font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition-colors cursor-pointer" title="Tampilkan semua titik di Indonesia">
+                        🗺️ Semua
+                    </button>
+                </div>
             </div>
             <div id="map-spots-sidebar-list" class="map-spots-sidebar-list divide-y divide-slate-100">
                 <!-- Populated dynamically via JS -->
