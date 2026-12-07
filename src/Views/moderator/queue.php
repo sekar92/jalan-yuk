@@ -180,31 +180,35 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                                             <?= htmlspecialchars($loc['title']) ?>
                                         </a>
                                     </td>
-                                    <td class="px-4 py-4 text-slate-600 text-xs"><?= htmlspecialchars($loc['author_name']) ?></td>
-                                    <td class="px-4 py-4"><span class="badge badge-category"><?= htmlspecialchars($loc['category_name']) ?></span></td>
-                                    <td class="px-4 py-4">
-                                        <span class="badge badge-approval-<?= strtolower($loc['approval_status']) ?>">
-                                            <?= htmlspecialchars($loc['approval_status']) ?>
-                                        </span>
+                                    <td class="px-4 py-4 text-slate-600 text-xs whitespace-nowrap"><?= htmlspecialchars($loc['author_name']) ?></td>
+                                    <td class="px-4 py-4 whitespace-nowrap"><span class="badge badge-category whitespace-nowrap"><?= htmlspecialchars($loc['category_name']) ?></span></td>
+                                    <td class="px-4 py-4 whitespace-nowrap">
+                                        <?php
+                                        $statusColorClass = match ($loc['approval_status']) {
+                                            'Published' => 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:border-emerald-400',
+                                            'Rejected'  => 'bg-red-50 text-red-800 border-red-200 hover:border-red-400',
+                                            default     => 'bg-amber-50 text-amber-800 border-amber-200 hover:border-amber-400',
+                                        };
+                                        ?>
+                                        <form action="/moderator/<?= $loc['id'] ?>/status" method="POST" class="inline-flex items-center">
+                                            <input type="hidden" name="page" value="<?= (int)($currentPage ?? 1) ?>">
+                                            <input type="hidden" name="filter_status" value="<?= htmlspecialchars($statusFilter ?? '') ?>">
+                                            <input type="hidden" name="filter_category" value="<?= (int)($categoryFilter ?? 0) ?>">
+                                            <select name="approval_status"
+                                                    onchange="this.form.submit()"
+                                                    aria-label="Ubah status kurasi <?= htmlspecialchars($loc['title']) ?>"
+                                                    class="text-[11px] font-bold uppercase tracking-wide rounded-full border px-2.5 py-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-colors <?= $statusColorClass ?>">
+                                                <option value="Published" <?= $loc['approval_status'] === 'Published' ? 'selected' : '' ?>>Published</option>
+                                                <option value="Pending" <?= $loc['approval_status'] === 'Pending' ? 'selected' : '' ?>>Pending</option>
+                                                <option value="Rejected" <?= $loc['approval_status'] === 'Rejected' ? 'selected' : '' ?>>Rejected</option>
+                                            </select>
+                                        </form>
                                     </td>
-                                    <td class="px-4 py-4 text-xs text-slate-500"><?= date('d M Y', strtotime($loc['created_at'])) ?></td>
-                                    <td class="px-5 py-4 text-right">
-                                        <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
-                                            <form action="/moderator/<?= $loc['id'] ?>/status" method="POST" class="inline-flex items-center">
-                                                <input type="hidden" name="page" value="<?= (int)($currentPage ?? 1) ?>">
-                                                <input type="hidden" name="filter_status" value="<?= htmlspecialchars($statusFilter ?? '') ?>">
-                                                <input type="hidden" name="filter_category" value="<?= (int)($categoryFilter ?? 0) ?>">
-                                                <select name="approval_status"
-                                                        onchange="this.form.submit()"
-                                                        aria-label="Ubah status kurasi <?= htmlspecialchars($loc['title']) ?>"
-                                                        class="text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 px-2 py-1 cursor-pointer hover:border-blue-400 focus:border-blue-500 focus:outline-none">
-                                                    <option value="Published" <?= $loc['approval_status'] === 'Published' ? 'selected' : '' ?>>Published</option>
-                                                    <option value="Pending" <?= $loc['approval_status'] === 'Pending' ? 'selected' : '' ?>>Pending</option>
-                                                    <option value="Rejected" <?= $loc['approval_status'] === 'Rejected' ? 'selected' : '' ?>>Rejected</option>
-                                                </select>
-                                            </form>
-                                            <a href="/locations/<?= $loc['id'] ?>" class="btn btn-ghost btn-xs">Lihat</a>
-                                            <a href="/locations/<?= $loc['id'] ?>/edit" class="btn btn-outline btn-xs">Koreksi/Edit</a>
+                                    <td class="px-4 py-4 text-xs text-slate-500 whitespace-nowrap"><?= date('d M Y', strtotime($loc['created_at'])) ?></td>
+                                    <td class="px-5 py-4 text-right whitespace-nowrap">
+                                        <div class="inline-flex items-center justify-end gap-1.5 flex-nowrap">
+                                            <a href="/locations/<?= $loc['id'] ?>" class="btn btn-ghost btn-xs whitespace-nowrap">Lihat</a>
+                                            <a href="/locations/<?= $loc['id'] ?>/edit" class="btn btn-outline btn-xs whitespace-nowrap">Koreksi/Edit</a>
                                         </div>
                                     </td>
                                 </tr>
