@@ -1025,6 +1025,9 @@ function initMasterMap() {
                 if (marker) {
                     map.setView([loc.latitude, loc.longitude], Math.max(map.getZoom(), 15));
                     marker.openPopup();
+                    if (window.innerWidth <= 900) {
+                        mapEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
                 }
             });
 

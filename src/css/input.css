@@ -358,21 +358,33 @@ body:has(.master-map-page) .site-footer {
     flex-direction: column-reverse;
     height: auto;
     min-height: auto;
+    overflow: visible;
   }
   .map-page-sidebar {
     width: 100%;
-    height: 380px;
-    min-height: 380px;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .map-spots-list-wrapper {
+    flex: none;
+    overflow: visible;
+  }
+  .map-spots-sidebar-list {
+    flex: none;
+    max-height: 420px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
   .map-page-canvas {
     width: 100%;
-    height: 420px;
-    min-height: 420px;
+    height: 360px;
+    min-height: 360px;
   }
   .master-map-container {
     position: relative;
-    height: 420px;
-    min-height: 420px;
+    height: 360px;
+    min-height: 360px;
   }
 }
 
