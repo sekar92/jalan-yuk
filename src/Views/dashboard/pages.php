@@ -24,6 +24,16 @@ $cookieEnabled = ($s['cookie_notice_enabled'] ?? '1') !== '0';
                 </div>
             </header>
 
+            <div class="rounded-2xl bg-blue-50/80 border border-blue-200/80 px-4 py-3 text-xs text-blue-900 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <span class="font-extrabold">✨ Mendukung Markdown Ringan:</span>
+                <span><code>**tebal**</code></span>
+                <span><code>*miring*</code></span>
+                <span><code>[teks link](https://...)</code></span>
+                <span><code>![alt](https://.../gambar.jpg)</code></span>
+                <span><code>## Subjudul</code></span>
+                <span><code>- daftar</code></span>
+            </div>
+
             <form action="/dashboard/pages" method="POST" class="space-y-6">
                 <!-- 1. Tentang Kami (About) -->
                 <section class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm space-y-4">

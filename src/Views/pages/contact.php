@@ -1,4 +1,6 @@
 <?php
+use App\Helpers\MarkdownHelper;
+
 $pageTitle = 'Kontak Resmi Pengelola - Jalan Yuk!';
 $metaDescription = 'Hubungi tim pengelola Jalan Yuk! untuk pertanyaan, masukan fitur, kerja sama kurasi tempat, atau pelaporan konten.';
 require_once dirname(__DIR__) . '/layouts/header.php';
@@ -9,7 +11,7 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
     <header class="bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-800 text-white rounded-3xl p-8 sm:p-10 shadow-lg">
         <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/15 text-blue-100 mb-3">Hubungi Kami</span>
         <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Kontak Pengelola</h1>
-        <p class="text-sm sm:text-base text-blue-100 mt-2 max-w-2xl"><?= htmlspecialchars($contactIntro) ?></p>
+        <p class="text-sm sm:text-base text-blue-100 mt-2 max-w-2xl"><?= MarkdownHelper::renderInline($contactIntro) ?></p>
     </header>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -27,9 +29,9 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
 
                 <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
                     <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Pengelola</div>
-                    <div class="font-bold text-slate-800 mt-0.5"><?= htmlspecialchars($contactManager) ?></div>
+                    <div class="font-bold text-slate-800 mt-0.5"><?= MarkdownHelper::renderInline($contactManager) ?></div>
                     <?php if (!empty($contactAddress)): ?>
-                        <div class="text-xs text-slate-500 mt-1"><?= htmlspecialchars($contactAddress) ?></div>
+                        <div class="text-xs text-slate-500 mt-1"><?= MarkdownHelper::renderInline($contactAddress) ?></div>
                     <?php endif; ?>
                 </div>
 

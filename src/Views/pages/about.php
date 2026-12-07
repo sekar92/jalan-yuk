@@ -1,4 +1,6 @@
 <?php
+use App\Helpers\MarkdownHelper;
+
 $pageTitle = mb_strimwidth($aboutTitle . ' - Jalan Yuk!', 0, 60, '...');
 $metaDescription = 'Kenali tujuan platform kurasi tempat Jalan Yuk! untuk menyimpan link Google Maps, ulasan komunitas, dan tim pengelolanya.';
 require_once dirname(__DIR__) . '/layouts/header.php';
@@ -16,22 +18,22 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
         <div class="space-y-3">
             <h2 class="text-xl font-extrabold text-slate-900">Tujuan Pembuatan Aplikasi</h2>
             <div class="text-sm sm:text-base text-slate-700 leading-relaxed space-y-3">
-                <?= nl2br(htmlspecialchars($aboutBody)) ?>
+                <?= MarkdownHelper::render($aboutBody) ?>
             </div>
         </div>
 
         <div class="pt-6 border-t border-slate-100 space-y-2">
             <h2 class="text-xl font-extrabold text-slate-900">Pihak Pengelola</h2>
-            <p class="text-sm sm:text-base text-slate-700 leading-relaxed">
-                <?= nl2br(htmlspecialchars($aboutManager)) ?>
-            </p>
+            <div class="text-sm sm:text-base text-slate-700 leading-relaxed space-y-2">
+                <?= MarkdownHelper::render($aboutManager) ?>
+            </div>
         </div>
 
         <div id="kebijakan-cookie" class="pt-6 border-t border-slate-100 space-y-2">
             <h2 class="text-xl font-extrabold text-slate-900">Pemberitahuan Cookie &amp; Layanan Pihak Ketiga</h2>
-            <p class="text-sm text-slate-600 leading-relaxed">
-                <?= nl2br(htmlspecialchars($cookieText)) ?>
-            </p>
+            <div class="text-sm text-slate-600 leading-relaxed space-y-2">
+                <?= MarkdownHelper::render($cookieText) ?>
+            </div>
         </div>
 
         <div class="pt-4 flex flex-wrap gap-3">

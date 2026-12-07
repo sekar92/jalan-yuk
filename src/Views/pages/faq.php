@@ -1,4 +1,6 @@
 <?php
+use App\Helpers\MarkdownHelper;
+
 $pageTitle = mb_strimwidth($faqTitle . ' - Jalan Yuk!', 0, 60, '...');
 $metaDescription = 'Panduan lengkap cara menyimpan link Google Maps, embed video TikTok/IG/YouTube, serta fitur kurasi komunitas Jalan Yuk!.';
 require_once dirname(__DIR__) . '/layouts/header.php';
@@ -29,7 +31,7 @@ $faqJsonLd = json_encode([
     <header class="bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-800 text-white rounded-3xl p-8 sm:p-10 shadow-lg">
         <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/15 text-blue-100 mb-3">Panduan &amp; Bantuan</span>
         <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight"><?= htmlspecialchars($faqTitle) ?></h1>
-        <p class="text-sm sm:text-base text-blue-100 mt-2 max-w-2xl"><?= htmlspecialchars($faqIntro) ?></p>
+        <p class="text-sm sm:text-base text-blue-100 mt-2 max-w-2xl"><?= MarkdownHelper::renderInline($faqIntro) ?></p>
     </header>
 
     <section class="space-y-3">
@@ -41,8 +43,8 @@ $faqJsonLd = json_encode([
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </span>
                 </summary>
-                <div class="px-5 pb-5 pt-1 text-sm text-slate-600 leading-relaxed border-t border-slate-100">
-                    <?= nl2br(htmlspecialchars($item['a'])) ?>
+                <div class="px-5 pb-5 pt-2 text-sm text-slate-600 leading-relaxed border-t border-slate-100 space-y-2">
+                    <?= MarkdownHelper::render($item['a']) ?>
                 </div>
             </details>
         <?php endforeach; ?>
