@@ -4,6 +4,17 @@ Seluruh catatan pembaruan resmi aplikasi **Jalan Yuk!** (`https://jalanyuk.kelau
 
 ---
 
+## [2.3.2] — 2026-12-07
+
+### Ditambahkan & Diperbaiki
+- **Peta Master Berbasis Lokasi Pengguna & Area Pandang:**
+  - Mendeteksi lokasi pengguna (`Geolocation`), memfokuskan peta ke posisi pengguna dengan penanda jarak (`m` / `km`), dan menyaring titik lokasi secara otomatis sesuai area pandang peta saat *zoom out* atau digeser (`moveend`), lengkap dengan tombol **Dekat Saya** dan **Semua**.
+  - Memperbaiki tata letak `.map-page-sidebar` dan `.map-spots-sidebar-list` di CSS agar daftar lokasi pada **Peta Master** dapat di-scroll dengan mulus pada perangkat mobile.
+- **Perapihan Tabel Kurasi Lokasi:** Memindahkan dropdown ubah status kurasi langsung ke kolom **Status Kurasi** dengan warna status, serta menyusun tombol **Lihat** dan **Koreksi/Edit** di kolom **Aksi** sejajar satu baris agar tidak bertumpuk.
+- **Dukungan Markdown Ringan di Halaman Landing:** Menambahkan `MarkdownHelper` (aman XSS) pada halaman `/about`, `/contact`, dan `/faq` untuk mendukung format tebal, miring, link, gambar, subjudul, dan daftar poin, disertai panduan sintaks di `/dashboard/pages`.
+
+---
+
 ## [2.3.1] — 2026-12-05
 
 ### Ditambahkan & Diperbaiki
