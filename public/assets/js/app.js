@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initExploreInfiniteScroll();
     initBackToTop();
     initCoordinateExtractor();
+    initAiDescriptionGenerator();
     initDynamicMediaInputs();
     initSocialThumbnailFetcher();
     initShareAndLike();
@@ -520,6 +521,87 @@ function initCoordinateExtractor() {
             console.error('Error extracting coords:', err);
             if (hint) {
                 hint.textContent = 'Terjadi kesalahan jaringan saat mengekstrak koordinat.';
+                hint.style.color = 'var(--danger)';
+            }
+        } finally {
+            btn.disabled = false;
+            if (spinner) spinner.classList.add('icon-spin-hidden');
+        }
+    });
+}
+
+/* -------------------------------------------------------------
+ * 1b. AI Description Generator (OpenAI-compatible / 9router)
+ * ------------------------------------------------------------- */
+function initAiDescriptionGenerator() {
+    const btn = document.getElementById('btn-ai-generate-desc');
+    const descInput = document.getElementById('description');
+    const titleInput = document.getElementById('title');
+    const categorySelect = document.getElementById('category_id');
+    const gRatingInput = document.getElementById('google_rating');
+    const notesInput = document.getElementById('personal_notes');
+    const spinner = document.getElementById('ai-desc-spinner');
+    const hint = document.getElementById('ai-desc-hint');
+
+    if (!btn || !descInput) return;
+
+    btn.addEventListener('click', async () => {
+        const title = titleInput ? titleInput.value.trim() : '';
+        if (!title) {
+            if (hint) {
+                hint.textContent = 'Isi Nama Tempat terlebih dahulu (atau paste link Google Maps) sebelum memakai AI.';
+                hint.style.color = 'var(--danger)';
+            }
+            if (titleInput) titleInput.focus();
+            return;
+        }
+
+        let categoryName = '';
+        if (categorySelect && categorySelect.selectedIndex >= 0) {
+            const opt = categorySelect.options[categorySelect.selectedIndex];
+            if (opt && opt.value) {
+                categoryName = opt.textContent.trim();
+            }
+        }
+
+        btn.disabled = true;
+        if (spinner) spinner.classList.remove('icon-spin-hidden');
+        if (hint) {
+            hint.textContent = '✨ Sedang menyusun deskripsi dengan AI...';
+            hint.style.color = 'var(--primary)';
+        }
+
+        try {
+            const fd = new FormData();
+            fd.append('title', title);
+            fd.append('category_name', categoryName);
+            if (gRatingInput && gRatingInput.value) fd.append('google_rating', gRatingInput.value);
+            if (notesInput && notesInput.value.trim()) fd.append('personal_notes', notesInput.value.trim());
+
+            const res = await fetch('/api/generate-description', {
+                method: 'POST',
+                body: fd,
+                headers: { 'Accept': 'application/json' }
+            });
+            const data = await res.json();
+
+            if (res.ok && data && data.success && data.description) {
+                descInput.value = data.description;
+                descInput.focus();
+                if (hint) {
+                    hint.textContent = '✓ Deskripsi berhasil dibuat AI. Silakan tinjau atau sesuaikan sebelum menyimpan.';
+                    hint.style.color = 'var(--success-dark)';
+                }
+            } else {
+                if (hint) {
+                    hint.textContent = (data && data.error) || 'Gagal membuat deskripsi dengan AI.';
+                    hint.style.color = 'var(--danger)';
+                }
+            }
+        } catch (err) {
+            console.error('AI description error:', err);
+            if (hint) {
+                hint.textContent = 'Terjadi kesalahan jaringan saat menghubungi layanan AI.';
                 hint.style.color = 'var(--danger)';
             }
         } finally {

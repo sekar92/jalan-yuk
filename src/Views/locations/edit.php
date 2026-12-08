@@ -100,8 +100,15 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                 <?php endif; ?>
 
                 <div>
-                    <label for="description" class="form-label">Deskripsi / Ulasan</label>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <label for="description" class="form-label !mb-0">Deskripsi / Ulasan</label>
+                        <button type="button" id="btn-ai-generate-desc" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors cursor-pointer">
+                            <svg class="w-3.5 h-3.5 icon-spin-hidden" id="ai-desc-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke-dasharray="32" stroke-linecap="round"></circle></svg>
+                            <span>✨ Bantu Isi dengan AI</span>
+                        </button>
+                    </div>
                     <textarea name="description" id="description" rows="3" class="form-control"><?= htmlspecialchars($location['description'] ?? '') ?></textarea>
+                    <small class="form-hint" id="ai-desc-hint"></small>
                 </div>
 
                 <div>

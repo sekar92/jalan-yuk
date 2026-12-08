@@ -97,6 +97,30 @@ $currentLogo = $s['site_logo'] ?? '';
                             <input type="text" name="mail_from_name" id="mail_from_name" class="form-control" value="<?= htmlspecialchars($s['mail_from_name'] ?? ($_ENV['MAIL_FROM_NAME'] ?? 'Jalan Yuk!')) ?>">
                         </div>
                     </div>
+                </section>
+
+                <!-- 3. AI Description Generator Settings (OpenAI-compatible / 9router) -->
+                <section class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm space-y-4">
+                    <h2 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3">3. Pengaturan AI Deskripsi Otomatis (OpenAI-Compatible / 9router)</h2>
+                    <p class="text-xs text-slate-500">Digunakan untuk tombol <strong>Bantu Isi dengan AI</strong> pada kolom Deskripsi di halaman Tambah &amp; Edit Lokasi. API Key tersimpan aman di database server.</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="ai_api_url" class="form-label">Endpoint API URL</label>
+                            <input type="url" name="ai_api_url" id="ai_api_url" class="form-control" value="<?= htmlspecialchars($s['ai_api_url'] ?? ($_ENV['AI_API_URL'] ?? '')) ?>" placeholder="https://router.kelautan.id/v1">
+                            <small class="form-hint">Contoh: <code>https://router.kelautan.id/v1</code> atau <code>https://api.openai.com/v1</code></small>
+                        </div>
+                        <div>
+                            <label for="ai_model" class="form-label">Nama Model AI</label>
+                            <input type="text" name="ai_model" id="ai_model" class="form-control" value="<?= htmlspecialchars($s['ai_model'] ?? ($_ENV['AI_MODEL'] ?? '')) ?>" placeholder="cf/@cf/meta/llama-3.3-70b-instruct-fp8-fast">
+                            <small class="form-hint">Disarankan model cepat non-reasoning, misal <code>cf/@cf/meta/llama-3.3-70b-instruct-fp8-fast</code>.</small>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="ai_api_key" class="form-label">API Key</label>
+                        <input type="password" name="ai_api_key" id="ai_api_key" class="form-control" autocomplete="new-password" placeholder="<?= !empty($s['ai_api_key']) ? '•••••••• (tersimpan aman, isi hanya jika ingin mengganti)' : 'sk-...' ?>">
+                    </div>
 
                     <div class="flex justify-end pt-2">
                         <button type="submit" class="btn btn-primary btn-lg">Simpan Pengaturan</button>

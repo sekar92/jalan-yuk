@@ -221,11 +221,18 @@ class DashboardController
             'mail_username'     => trim($_POST['mail_username'] ?? ''),
             'mail_from_address' => trim($_POST['mail_from_address'] ?? ''),
             'mail_from_name'    => trim($_POST['mail_from_name'] ?? 'Jalan Yuk!'),
+            'ai_api_url'        => trim($_POST['ai_api_url'] ?? ''),
+            'ai_model'          => trim($_POST['ai_model'] ?? ''),
         ];
 
         // Only update mail_password if a new value was entered
         if (isset($_POST['mail_password']) && trim((string)$_POST['mail_password']) !== '') {
             $pairs['mail_password'] = trim((string)$_POST['mail_password']);
+        }
+
+        // Only update ai_api_key if a new value was entered
+        if (isset($_POST['ai_api_key']) && trim((string)$_POST['ai_api_key']) !== '') {
+            $pairs['ai_api_key'] = trim((string)$_POST['ai_api_key']);
         }
 
         // Remove custom logo if checked

@@ -293,6 +293,10 @@ class App
             (new ApiController())->fetchThumbnail();
             return;
         }
+        if ($uri === '/api/generate-description' && $method === 'POST') {
+            (new ApiController())->generateDescription();
+            return;
+        }
         if ($uri === '/api/map-locations' && $isGet) {
             (new ApiController())->mapLocations();
             return;

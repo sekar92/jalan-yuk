@@ -2,9 +2,12 @@
 
 namespace App\Controllers;
 
+use App\Helpers\AiHelper;
+use App\Helpers\Auth;
 use App\Helpers\MapsHelper;
 use App\Helpers\MediaHelper;
 use App\Models\Location;
+use App\Models\SiteSetting;
 
 class ApiController
 {
@@ -57,6 +60,44 @@ class ApiController
             'thumbnail_url' => $thumb,
             'error' => $thumb === null ? 'Thumbnail tidak dapat diambil otomatis dari tautan tersebut.' : null,
         ]);
+        exit;
+    }
+
+    public function generateDescription(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        if (!Auth::check()) {
+            http_response_code(401);
+            echo json_encode(['success' => false, 'error' => 'Silakan masuk terlebih dahulu untuk menggunakan fitur AI.']);
+            exit;
+        }
+
+        $title = trim((string)($_POST['title'] ?? ''));
+        $categoryName = trim((string)($_POST['category_name'] ?? ''));
+        $googleRating = trim((string)($_POST['google_rating'] ?? ''));
+        $personalNotes = trim((string)($_POST['personal_notes'] ?? ''));
+
+        if ($title === '') {
+            echo json_encode(['success' => false, 'error' => 'Isi Nama Tempat terlebih dahulu sebelum membuat deskripsi AI.']);
+            exit;
+        }
+
+        $apiUrl = SiteSetting::get('ai_api_url', $_ENV['AI_API_URL'] ?? '');
+        $model = SiteSetting::get('ai_model', $_ENV['AI_MODEL'] ?? '');
+        $apiKey = SiteSetting::get('ai_api_key', $_ENV['AI_API_KEY'] ?? '');
+
+        $res = AiHelper::generatePlaceDescription(
+            (string)$apiUrl,
+            (string)$apiKey,
+            (string)$model,
+            $title,
+            $categoryName,
+            $googleRating !== '' ? $googleRating : null,
+            $personalNotes
+        );
+
+        echo json_encode($res);
         exit;
     }
 
