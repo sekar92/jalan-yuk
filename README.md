@@ -1,6 +1,6 @@
 # Jalan Yuk! 📍
 
-[![Version](https://img.shields.io/badge/version-2.3.2-2563eb.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.3.3-2563eb.svg)](CHANGELOG.md)
 [![Ecosystem](https://img.shields.io/badge/Kelautan.ID-Portal%20Maritim%20Indonesia-0ea5e9.svg)](https://kelautan.id)
 
 Aplikasi web responsif dan PWA-ready untuk penanda lokasi, kurasi tempat wisata/kuliner/servis, manajemen tautan Google Maps, serta embed review media sosial (TikTok, Instagram, YouTube) berbasis **PHP & MySQL** (dengan SQLite fallback).
@@ -20,6 +20,7 @@ Aplikasi web responsif dan PWA-ready untuk penanda lokasi, kurasi tempat wisata/
 2. **Pengayaan Konten & Galeri Media:**
    - **Smart Embed & Auto-Thumbnail Sosmed:** Embed video TikTok, Instagram, dan YouTube sekaligus mengambil thumbnail otomatis dari tautan media sosial.
    - **Galeri Foto & Video:** Upload multi-foto (maks. 500 KB/foto dengan kompresi otomatis di browser) lengkap dengan lightbox, serta maksimal 2 video (maks. 20 MB/video).
+   - **AI Deskripsi Otomatis (OpenAI-Compatible / 9router):** Tombol **✨ Bantu Isi dengan AI** di halaman Tambah & Edit Lokasi untuk menyusun draf deskripsi tempat secara otomatis dari Nama Tempat, Kategori, dan Rating Google Maps.
    - **Banner Hero Tempat Pilihan:** Carousel tempat unggulan di Beranda yang dapat dikelola dari Dashboard dengan dropdown bertingkat (**Kategori &rarr; Tempat Terpublikasi**).
    - **Edit Lokasi Bebas Reload:** Penghapusan media/link sosmed berjalan via AJAX sehingga teks ulasan yang belum disimpan tidak hilang.
 
@@ -30,7 +31,7 @@ Aplikasi web responsif dan PWA-ready untuk penanda lokasi, kurasi tempat wisata/
    - **Bagikan & Blog Embed:** Tombol salin link, share ke media sosial, serta cuplikan embed HTML untuk Blogspot/WordPress.
 
 4. **Dashboard Admin, Moderator & RBAC:**
-   - **Dashboard Terpadu (`/dashboard`):** Statistik lokasi, kategori, kurator teraktif, pengaturan logo & email SMTP, manajemen banner, serta halaman publik dinamis (`/about`, `/contact`, `/faq`, dan *Cookie Notice*) yang mendukung **Markdown ringan** aman XSS.
+   - **Dashboard Terpadu (`/dashboard`):** Statistik lokasi, kategori, kurator teraktif, pengaturan logo, email SMTP, & AI Endpoint/Model/API Key (`/dashboard/settings`), manajemen banner, serta halaman publik dinamis (`/about`, `/contact`, `/faq`, dan *Cookie Notice*) yang mendukung **Markdown ringan** aman XSS.
    - **Mobile Hamburger Navigation Drawer:** Drawer navigasi lengkap ramah ponsel untuk seluruh menu Admin & Moderator.
    - **Filter, Checklist, Aksi Massal & Paginasi Tabel:** Seluruh tabel admin mendukung seleksi massal (Hapus Massal, Ubah Role, ACC/Pending/Tolak), ubah status cepat per baris, filter status/kategori/role, dan paginasi 10 item/halaman.
    - **Keamanan & Log Sistem (`/admin/logs`):** *Remember Me*, pemulihan lupa password via email, *smart return-URL redirect* saat login, dan log aktivitas sistem.
@@ -112,7 +113,7 @@ jalan-yuk/
     ├── App.php               # Routing & kernel aplikasi
     ├── Config/               # AppInfo & Database
     ├── Controllers/          # Home, Location, Map, Category, Profile, Dashboard, Admin, Moderator, Page, Auth, Api
-    ├── Helpers/              # Auth, MapsHelper, MediaHelper, MarkdownHelper, Mailer
+    ├── Helpers/              # Auth, AiHelper, MapsHelper, MediaHelper, MarkdownHelper, Mailer
     ├── Models/               # User, Category, Location, LocationMedia, FeaturedBanner, SiteSetting, ActivityLog, dll.
     └── Views/                # Layout (header/navbar/footer) & tampilan antarmuka
 ```

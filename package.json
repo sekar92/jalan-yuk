@@ -1,6 +1,6 @@
 {
   "name": "jalan-yuk",
-  "version": "2.3.2",
+  "version": "2.3.3",
   "description": "Aplikasi web responsif dan PWA-ready untuk penanda lokasi, manajemen tautan Google Maps, kurasi ulasan media sosial (TikTok, Instagram, YouTube), dan pencarian tempat favorit (kuliner, bengkel, wisata, kafe) berbasis PHP & MySQL.",
   "scripts": {
     "build:css": "tailwindcss -i src/css/input.css -o public/assets/css/app.css --minify",

@@ -4,6 +4,15 @@ Seluruh catatan pembaruan resmi aplikasi **Jalan Yuk!** (`https://jalanyuk.kelau
 
 ---
 
+## [2.3.3] — 2026-12-08
+
+### Ditambahkan
+- **AI Deskripsi Otomatis (OpenAI-Compatible / 9router):**
+  - Menambahkan tombol **✨ Bantu Isi dengan AI** pada kolom **Deskripsi / Ulasan** di halaman Tambah & Edit Lokasi (`POST /api/generate-description` via `AiHelper`) untuk menyusun draf deskripsi bahasa Indonesia berdasarkan Nama Tempat, Kategori, Rating Google Maps, dan Catatan Personal.
+  - Menambahkan pengaturan **Endpoint API URL**, **Nama Model AI**, dan **API Key** di **Pengaturan Sistem Admin** (`/dashboard/settings`) serta dukungan fallback `.env` agar kredensial AI tersimpan aman di server dan tidak pernah di-hardcode di repository.
+
+---
+
 ## [2.3.2] — 2026-12-07
 
 ### Ditambahkan & Diperbaiki
