@@ -1,14 +1,26 @@
 <?php
-$pageTitle = 'Tempat Saya - Jalan Yuk!';
+use App\Models\Location;
+
+$pageTitle = 'Koleksi & Daftar Tempat Saya - Jalan Yuk!';
 require_once dirname(__DIR__) . '/layouts/header.php';
 require_once dirname(__DIR__) . '/layouts/navbar.php';
+
+$myTabs = [
+    'added'    => ['label' => 'Ditambahkan Saya', 'icon' => '📍', 'items' => $locations ?? []],
+    'wishlist' => ['label' => 'Wishlist Saya',    'icon' => '📌', 'items' => $wishlistLocations ?? []],
+    'visited'  => ['label' => 'Sudah Dikunjungi', 'icon' => '✅', 'items' => $visitedLocations ?? []],
+    'favorite' => ['label' => 'Favorit Saya',     'icon' => '⭐', 'items' => $favoriteLocations ?? []],
+];
+$curMyTab = $activeTab ?? 'added';
+$curMyInfo = $myTabs[$curMyTab] ?? $myTabs['added'];
+$curMyItems = $curMyInfo['items'];
 ?>
 
-<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Koleksi Tempat Saya</h1>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">Daftar semua lokasi yang telah Anda tambahkan beserta status kurasi masing-masing.</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Kelola lokasi yang Anda tambahkan serta daftar Wishlist, Sudah Dikunjungi, dan Favorit dari seluruh kurator.</p>
         </div>
         <div>
             <a href="/locations/create" class="btn btn-primary btn-sm flex items-center gap-1.5 shadow-sm">
@@ -18,7 +30,35 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
         </div>
     </div>
 
-    <?php if (empty($locations)): ?>
+    <!-- Collection Tabs -->
+    <div class="flex items-center gap-2 overflow-x-auto pb-1">
+        <?php foreach ($myTabs as $tKey => $tData): ?>
+            <?php $isAct = ($tKey === $curMyTab); ?>
+            <a href="/my-locations?tab=<?= $tKey ?>"
+               class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all <?= $isAct ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100' ?>">
+                <span><?= $tData['icon'] ?></span>
+                <span><?= htmlspecialchars($tData['label']) ?></span>
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] <?= $isAct ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' ?>"><?= count($tData['items']) ?></span>
+            </a>
+        <?php endforeach; ?>
+    </div>
+
+    <?php if ($curMyTab !== 'added'): ?>
+        <?php if (empty($curMyItems)): ?>
+            <div class="text-center py-16 px-4 bg-white rounded-3xl border border-dashed border-slate-300 shadow-sm">
+                <div class="text-5xl mb-3"><?= $curMyInfo['icon'] ?></div>
+                <h3 class="text-lg font-bold text-slate-800 mb-1">Belum Ada Tempat di <?= htmlspecialchars($curMyInfo['label']) ?></h3>
+                <p class="text-sm text-slate-500 max-w-md mx-auto mb-6">Jelajahi tempat menarik dari kurator lain dan tandai statusnya di halaman detail tempat.</p>
+                <a href="/" class="btn btn-primary">Jelajahi Tempat</a>
+            </div>
+        <?php else: ?>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <?php foreach ($curMyItems as $loc): ?>
+                    <?php require dirname(__DIR__) . '/home/_location_card.php'; ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    <?php elseif (empty($locations)): ?>
         <div class="text-center py-16 px-4 bg-white rounded-3xl border border-dashed border-slate-300 shadow-sm">
             <div class="text-5xl mb-3">📍</div>
             <h3 class="text-lg font-bold text-slate-800 mb-1">Anda Belum Menambahkan Lokasi</h3>

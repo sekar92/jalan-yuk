@@ -139,20 +139,45 @@ $isOwnProfile = Auth::check() && Auth::id() === (int)$profileUser['id'];
         </section>
     <?php endif; ?>
 
-    <!-- Complete List of Curated Locations by User -->
-    <section class="space-y-4">
-        <div class="flex items-center justify-between">
-            <h2 class="text-xl font-extrabold text-slate-900">Semua Tempat Hasil Kurasi <?= htmlspecialchars($displayName) ?></h2>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700"><?= count($curatedLocations) ?> tempat</span>
+    <!-- Tabbed Lists: Kurasi Sendiri vs Wishlist / Sudah Dikunjungi / Favorit -->
+    <?php
+    $profileTabs = [
+        'curated'  => ['label' => 'Tempat Kurasi',     'icon' => '📍', 'items' => $curatedLocations ?? []],
+        'wishlist' => ['label' => 'Wishlist',          'icon' => '📌', 'items' => $wishlistLocations ?? []],
+        'visited'  => ['label' => 'Sudah Dikunjungi',  'icon' => '✅', 'items' => $visitedLocations ?? []],
+        'favorite' => ['label' => 'Favorit',           'icon' => '⭐', 'items' => $favoriteLocations ?? []],
+    ];
+    $currentTabKey = $activeTab ?? 'curated';
+    $currentTabInfo = $profileTabs[$currentTabKey] ?? $profileTabs['curated'];
+    $tabLocations = $currentTabInfo['items'];
+    $profileBaseUrl = '/u/' . urlencode($profileUser['username']);
+    ?>
+    <section class="space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                <?php foreach ($profileTabs as $tKey => $tData): ?>
+                    <?php $isAct = ($tKey === $currentTabKey); ?>
+                    <a href="<?= $profileBaseUrl ?>?tab=<?= $tKey ?>"
+                       class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all <?= $isAct ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100' ?>">
+                        <span><?= $tData['icon'] ?></span>
+                        <span><?= htmlspecialchars($tData['label']) ?></span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] <?= $isAct ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' ?>"><?= count($tData['items']) ?></span>
+                    </a>
+                <?php endforeach; ?>
+            </div>
         </div>
 
-        <?php if (empty($curatedLocations)): ?>
+        <?php if (empty($tabLocations)): ?>
             <div class="bg-white rounded-3xl border border-dashed border-slate-300 p-12 text-center text-slate-500 text-sm">
-                Pengguna ini belum memiliki tempat terpublikasi.
+                <?php if ($currentTabKey === 'curated'): ?>
+                    Pengguna ini belum memiliki tempat terpublikasi.
+                <?php else: ?>
+                    Belum ada tempat yang ditandai sebagai <strong><?= htmlspecialchars($currentTabInfo['label']) ?></strong>.
+                <?php endif; ?>
             </div>
         <?php else: ?>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                <?php foreach ($curatedLocations as $loc): ?>
+                <?php foreach ($tabLocations as $loc): ?>
                     <?php $thumb = Location::resolveThumbnailSrc($loc); ?>
                     <article class="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col">
                         <a href="/locations/<?= $loc['id'] ?>" class="relative h-44 w-full bg-slate-100 overflow-hidden block">
@@ -161,8 +186,11 @@ $isOwnProfile = Auth::check() && Auth::id() === (int)$profileUser['id'];
                             <?php else: ?>
                                 <div class="w-full h-full flex items-center justify-center text-3xl text-slate-400">📍</div>
                             <?php endif; ?>
-                            <div class="absolute top-3 left-3">
+                            <div class="absolute top-3 left-3 right-3 flex items-center justify-between gap-1.5 pointer-events-none">
                                 <span class="badge badge-category shadow-sm"><?= htmlspecialchars($loc['category_name']) ?></span>
+                                <?php if (!empty($loc['is_editor_pick'])): ?>
+                                    <span class="badge bg-amber-400 text-amber-950 shadow-sm">✨ Editor</span>
+                                <?php endif; ?>
                             </div>
                         </a>
                         <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
@@ -170,6 +198,11 @@ $isOwnProfile = Auth::check() && Auth::id() === (int)$profileUser['id'];
                                 <h3 class="text-base font-bold text-slate-900 group-hover:text-blue-600 line-clamp-1 mb-1">
                                     <a href="/locations/<?= $loc['id'] ?>"><?= htmlspecialchars($loc['title']) ?></a>
                                 </h3>
+                                <?php if ($currentTabKey !== 'curated' && !empty($loc['author_name'])): ?>
+                                    <div class="text-[11px] text-slate-500 mb-1.5">
+                                        Kurator: <a href="/u/<?= urlencode($loc['author_name']) ?>" class="font-semibold text-blue-600 hover:underline">@<?= htmlspecialchars($loc['author_name']) ?></a>
+                                    </div>
+                                <?php endif; ?>
                                 <?php if (!empty($loc['description'])): ?>
                                     <p class="text-xs text-slate-600 line-clamp-2"><?= htmlspecialchars(mb_strimwidth($loc['description'], 0, 100, '...')) ?></p>
                                 <?php endif; ?>

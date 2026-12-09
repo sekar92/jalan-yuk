@@ -608,7 +608,17 @@ class LocationController
             Auth::redirectToLogin('/my-locations', 'Silakan masuk terlebih dahulu untuk melihat daftar tempat Anda.');
         }
 
-        $locations = Location::getByUser(Auth::id());
+        $uid = (int)Auth::id();
+        $locations = Location::getByUser($uid);
+        $wishlistLocations = Location::getSavedByUser($uid, 'wishlist', $uid);
+        $visitedLocations = Location::getSavedByUser($uid, 'visited', $uid);
+        $favoriteLocations = Location::getSavedByUser($uid, 'favorite', $uid);
+
+        $activeTab = $_GET['tab'] ?? 'added';
+        if (!in_array($activeTab, ['added', 'wishlist', 'visited', 'favorite'], true)) {
+            $activeTab = 'added';
+        }
+
         require_once dirname(__DIR__) . '/Views/locations/my_locations.php';
     }
 

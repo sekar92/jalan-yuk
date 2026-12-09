@@ -18,8 +18,17 @@ class ProfileController
             return;
         }
 
-        $stats = User::getCuratorStats((int)$profileUser['id']);
-        $curatedLocations = Location::getPublishedByUser((int)$profileUser['id']);
+        $targetUserId = (int)$profileUser['id'];
+        $stats = User::getCuratorStats($targetUserId);
+        $curatedLocations = Location::getPublishedByUser($targetUserId);
+        $wishlistLocations = Location::getSavedByUser($targetUserId, 'wishlist');
+        $visitedLocations = Location::getSavedByUser($targetUserId, 'visited');
+        $favoriteLocations = Location::getSavedByUser($targetUserId, 'favorite');
+
+        $activeTab = $_GET['tab'] ?? 'curated';
+        if (!in_array($activeTab, ['curated', 'wishlist', 'visited', 'favorite'], true)) {
+            $activeTab = 'curated';
+        }
         $topLocation = !empty($curatedLocations) ? $curatedLocations[0] : null;
 
         require_once dirname(__DIR__) . '/Views/profile/show.php';

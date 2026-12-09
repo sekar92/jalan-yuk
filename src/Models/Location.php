@@ -198,6 +198,70 @@ class Location
         return $stmt->fetchAll();
     }
 
+    /**
+     * Published locations marked by a user in user_location_statuses (including places added by other users).
+     */
+    public static function getSavedByUser(int $targetUserId, string $type = 'all', ?int $viewerUserId = null): array
+    {
+        $pdo = Database::getConnection();
+        $viewerUid = $viewerUserId ?? (Auth::id() ?? 0);
+
+        $whereExtra = match ($type) {
+            'wishlist' => "AND t_uls.visit_status = 'wishlist'",
+            'visited'  => "AND t_uls.visit_status = 'visited'",
+            'favorite' => "AND t_uls.is_favorite = 1",
+            default    => "AND (t_uls.visit_status IS NOT NULL OR t_uls.is_favorite = 1 OR t_uls.is_recommended = 1)",
+        };
+
+        $sql = "
+            SELECT
+                l.*,
+                c.name AS category_name,
+                c.slug AS category_slug,
+                u.username AS author_name,
+                u.full_name AS author_full_name,
+                u.avatar_path AS author_avatar,
+                u.role AS author_role,
+                uls.visit_status AS my_visit_status,
+                COALESCE(uls.is_favorite, 0) AS my_is_favorite,
+                COALESCE(uls.is_recommended, 0) AS my_is_recommended,
+                uls.visited_at AS my_visited_at,
+                COALESCE(rec.total_recommendations, 0) AS recommendation_count,
+                (SELECT media_url FROM location_media WHERE location_id = l.id AND media_type = 'Image' ORDER BY id DESC LIMIT 1) AS media_thumbnail_url,
+                (SELECT file_path FROM location_media WHERE location_id = l.id AND media_type = 'Image' ORDER BY id DESC LIMIT 1) AS thumbnail_path,
+                (SELECT COUNT(*) FROM location_media WHERE location_id = l.id) AS media_count,
+                (SELECT COUNT(*) FROM location_likes WHERE location_id = l.id) AS like_count,
+                (SELECT COALESCE(ROUND(AVG(rating), 1), 0) FROM location_reviews WHERE location_id = l.id) AS avg_rating,
+                (SELECT COUNT(*) FROM location_reviews WHERE location_id = l.id) AS review_count,
+                t_uls.visit_status AS target_visit_status,
+                t_uls.is_favorite AS target_is_favorite,
+                t_uls.is_recommended AS target_is_recommended,
+                t_uls.updated_at AS status_updated_at
+            FROM user_location_statuses t_uls
+            JOIN locations l ON l.id = t_uls.location_id
+            JOIN categories c ON l.category_id = c.id
+            JOIN users u ON l.user_id = u.id
+            LEFT JOIN user_location_statuses uls ON uls.location_id = l.id AND uls.user_id = :viewer_uid
+            LEFT JOIN (
+                SELECT location_id, COUNT(*) AS total_recommendations
+                FROM user_location_statuses
+                WHERE is_recommended = 1
+                GROUP BY location_id
+            ) rec ON rec.location_id = l.id
+            WHERE t_uls.user_id = :target_uid
+              AND l.approval_status = 'Published'
+              {$whereExtra}
+            ORDER BY t_uls.updated_at DESC, l.created_at DESC
+        ";
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            ':target_uid' => $targetUserId,
+            ':viewer_uid' => (int)$viewerUid,
+        ]);
+        return $stmt->fetchAll();
+    }
+
     public static function getPendingList(?int $viewerUserId = null): array
     {
         $pdo = Database::getConnection();
