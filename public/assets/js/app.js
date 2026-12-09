@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initSocialThumbnailFetcher();
     initShareAndLike();
     initPersonalStatusButtons();
+    initReplyToggles();
     initFormSubmitFeedback();
     initSingleSpotMap();
     initMasterMap();
@@ -859,6 +860,40 @@ function initPersonalStatusButtons() {
 }
 
 /* -------------------------------------------------------------
+ * 2b-3. Threaded Review Reply Form Toggles & @Mention Prefill
+ * ------------------------------------------------------------- */
+function initReplyToggles() {
+    document.querySelectorAll('[data-reply-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const formId = btn.dataset.replyToggle;
+            const form = document.getElementById(formId);
+            if (!form) return;
+
+            form.classList.remove('hidden');
+            const parentInput = form.querySelector('input[name="parent_reply_id"]');
+            const textarea = form.querySelector('textarea[name="comment"]');
+            if (parentInput) {
+                parentInput.value = btn.dataset.parentReplyId || '';
+            }
+            if (textarea) {
+                const targetUser = btn.dataset.replyTargetUser || '';
+                if (targetUser && !textarea.value.trim()) {
+                    textarea.value = `@${targetUser} `;
+                }
+                textarea.focus();
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-reply-cancel]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const form = document.getElementById(btn.dataset.replyCancel);
+            if (form) form.classList.add('hidden');
+        });
+    });
+}
+
+/* -------------------------------------------------------------
  * 2c. Form Submit Feedback & Mobile URL Sanitization
  * ------------------------------------------------------------- */
 function initFormSubmitFeedback() {
@@ -882,6 +917,40 @@ function initFormSubmitFeedback() {
                     submitBtn.textContent = loadingText;
                 }, 0);
             }
+        });
+    });
+}
+
+/* -------------------------------------------------------------
+ * 2b-3. Threaded Review Reply Form Toggles & @Mention Prefill
+ * ------------------------------------------------------------- */
+function initReplyToggles() {
+    document.querySelectorAll('[data-reply-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const formId = btn.dataset.replyToggle;
+            const form = document.getElementById(formId);
+            if (!form) return;
+
+            form.classList.remove('hidden');
+            const parentInput = form.querySelector('input[name="parent_reply_id"]');
+            const textarea = form.querySelector('textarea[name="comment"]');
+            if (parentInput) {
+                parentInput.value = btn.dataset.parentReplyId || '';
+            }
+            if (textarea) {
+                const targetUser = btn.dataset.replyTargetUser || '';
+                if (targetUser && !textarea.value.trim()) {
+                    textarea.value = `@${targetUser} `;
+                }
+                textarea.focus();
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-reply-cancel]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const form = document.getElementById(btn.dataset.replyCancel);
+            if (form) form.classList.add('hidden');
         });
     });
 }
@@ -1534,6 +1603,40 @@ function initAjaxMediaDelete() {
                 btn.disabled = false;
                 alert('Terjadi kesalahan jaringan saat menghapus media.');
             }
+        });
+    });
+}
+
+/* -------------------------------------------------------------
+ * 2b-3. Threaded Review Reply Form Toggles & @Mention Prefill
+ * ------------------------------------------------------------- */
+function initReplyToggles() {
+    document.querySelectorAll('[data-reply-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const formId = btn.dataset.replyToggle;
+            const form = document.getElementById(formId);
+            if (!form) return;
+
+            form.classList.remove('hidden');
+            const parentInput = form.querySelector('input[name="parent_reply_id"]');
+            const textarea = form.querySelector('textarea[name="comment"]');
+            if (parentInput) {
+                parentInput.value = btn.dataset.parentReplyId || '';
+            }
+            if (textarea) {
+                const targetUser = btn.dataset.replyTargetUser || '';
+                if (targetUser && !textarea.value.trim()) {
+                    textarea.value = `@${targetUser} `;
+                }
+                textarea.focus();
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-reply-cancel]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const form = document.getElementById(btn.dataset.replyCancel);
+            if (form) form.classList.add('hidden');
         });
     });
 }

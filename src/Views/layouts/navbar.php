@@ -1,7 +1,9 @@
 <?php
 use App\Helpers\Auth;
+use App\Models\Notification;
 use App\Models\SiteSetting;
 $currentUser = Auth::user();
+$unreadNotifCount = Auth::check() ? Notification::countUnread((int)Auth::id()) : 0;
 $flash = Auth::getFlash();
 $currentUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $currentFullUri = $_SERVER['REQUEST_URI'] ?? '/';
@@ -92,6 +94,17 @@ $siteName = SiteSetting::get('site_name', 'Jalan Yuk!');
         <!-- Action / Auth buttons -->
         <div class="flex items-center gap-2 sm:gap-3 min-w-0">
             <?php if (Auth::check()): ?>
+                <a href="/feeds"
+                   class="relative inline-flex items-center justify-center w-9 h-9 rounded-full border transition-colors <?= $currentUri === '/feeds' ? 'bg-blue-50 border-blue-200 text-blue-600' : 'bg-slate-100 border-slate-200 text-slate-600 hover:bg-white hover:border-blue-300 hover:text-blue-600' ?>"
+                   aria-label="Feeds Notifikasi"
+                   title="Feeds & Notifikasi">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    <?php if ($unreadNotifCount > 0): ?>
+                        <span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm">
+                            <?= $unreadNotifCount > 99 ? '99+' : $unreadNotifCount ?>
+                        </span>
+                    <?php endif; ?>
+                </a>
                 <a href="/locations/create" class="btn btn-primary btn-sm hidden md:inline-flex items-center gap-1.5">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                     <span>Tambah Tempat</span>
@@ -121,6 +134,15 @@ $siteName = SiteSetting::get('site_name', 'Jalan Yuk!');
                         <a href="/my-locations" class="dropdown-item" role="menuitem">
                             <svg class="dropdown-item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;min-width:16px;flex-shrink:0;" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                             <span>Tempat Saya</span>
+                        </a>
+                        <a href="/feeds" class="dropdown-item justify-between" role="menuitem">
+                            <span class="inline-flex items-center gap-2.5">
+                                <svg class="dropdown-item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;min-width:16px;flex-shrink:0;" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                                <span>Feeds Notifikasi</span>
+                            </span>
+                            <?php if ($unreadNotifCount > 0): ?>
+                                <span class="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold"><?= $unreadNotifCount ?></span>
+                            <?php endif; ?>
                         </a>
                         <?php if (Auth::isModerator() && !Auth::isAdmin()): ?>
                             <div class="h-px bg-slate-200 my-1"></div>

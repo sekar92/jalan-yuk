@@ -11,6 +11,7 @@ use App\Models\Location;
 use App\Models\LocationLike;
 use App\Models\LocationMedia;
 use App\Models\LocationReview;
+use App\Models\Notification;
 use App\Models\UserLocationStatus;
 
 class LocationController
@@ -33,6 +34,7 @@ class LocationController
         }
 
         $reviews = LocationReview::getByLocation($id);
+        $repliesByReview = LocationReview::getRepliesGroupedByReview($id);
         $myReview = Auth::check() ? LocationReview::getUserReview($id, Auth::id()) : null;
         $likeCount = (int)($location['like_count'] ?? LocationLike::countByLocation($id));
         $isLiked = LocationLike::isLikedByUser($id, Auth::id());
@@ -372,7 +374,19 @@ class LocationController
             || str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
 
         if (!Auth::check()) {
-            if ($isAjax) {
+            if ($result['liked']) {
+            $actor = Auth::user();
+            $actorName = $actor['username'] ?? 'Pengguna';
+            Notification::create([
+                'user_id' => (int)$location['user_id'],
+                'actor_id' => (int)Auth::id(),
+                'type' => 'like',
+                'location_id' => $id,
+                'message' => "@{$actorName} menyukai (❤️) lokasi Anda \"{$location['title']}\".",
+            ]);
+        }
+
+        if ($isAjax) {
                 header('Content-Type: application/json; charset=utf-8');
                 http_response_code(401);
                 echo json_encode(['success' => false, 'error' => 'Silakan masuk terlebih dahulu.']);
@@ -385,7 +399,19 @@ class LocationController
         $locationId = (int)($_POST['location_id'] ?? 0);
         $location = Location::findWithDetails($locationId);
         if (!$location || !Auth::canManageLocation($location)) {
-            if ($isAjax) {
+            if ($result['liked']) {
+            $actor = Auth::user();
+            $actorName = $actor['username'] ?? 'Pengguna';
+            Notification::create([
+                'user_id' => (int)$location['user_id'],
+                'actor_id' => (int)Auth::id(),
+                'type' => 'like',
+                'location_id' => $id,
+                'message' => "@{$actorName} menyukai (❤️) lokasi Anda \"{$location['title']}\".",
+            ]);
+        }
+
+        if ($isAjax) {
                 header('Content-Type: application/json; charset=utf-8');
                 http_response_code(403);
                 echo json_encode(['success' => false, 'error' => 'Akses ditolak.']);
@@ -396,6 +422,18 @@ class LocationController
         }
 
         LocationMedia::delete($mediaId);
+        if ($result['liked']) {
+            $actor = Auth::user();
+            $actorName = $actor['username'] ?? 'Pengguna';
+            Notification::create([
+                'user_id' => (int)$location['user_id'],
+                'actor_id' => (int)Auth::id(),
+                'type' => 'like',
+                'location_id' => $id,
+                'message' => "@{$actorName} menyukai (❤️) lokasi Anda \"{$location['title']}\".",
+            ]);
+        }
+
         if ($isAjax) {
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode([
@@ -418,7 +456,19 @@ class LocationController
 
         if (!Auth::check()) {
             $returnPath = '/locations/' . $id;
-            if ($isAjax) {
+            if ($result['liked']) {
+            $actor = Auth::user();
+            $actorName = $actor['username'] ?? 'Pengguna';
+            Notification::create([
+                'user_id' => (int)$location['user_id'],
+                'actor_id' => (int)Auth::id(),
+                'type' => 'like',
+                'location_id' => $id,
+                'message' => "@{$actorName} menyukai (❤️) lokasi Anda \"{$location['title']}\".",
+            ]);
+        }
+
+        if ($isAjax) {
                 Auth::setIntendedUrl($returnPath);
                 http_response_code(401);
                 header('Content-Type: application/json; charset=utf-8');
@@ -433,7 +483,19 @@ class LocationController
 
         $location = Location::findWithDetails($id);
         if (!$location) {
-            if ($isAjax) {
+            if ($result['liked']) {
+            $actor = Auth::user();
+            $actorName = $actor['username'] ?? 'Pengguna';
+            Notification::create([
+                'user_id' => (int)$location['user_id'],
+                'actor_id' => (int)Auth::id(),
+                'type' => 'like',
+                'location_id' => $id,
+                'message' => "@{$actorName} menyukai (❤️) lokasi Anda \"{$location['title']}\".",
+            ]);
+        }
+
+        if ($isAjax) {
                 http_response_code(404);
                 echo json_encode(['error' => 'Lokasi tidak ditemukan.']);
                 exit;
@@ -449,6 +511,18 @@ class LocationController
             $id,
             ($result['liked'] ? 'Memberi Love pada: ' : 'Membatalkan Love pada: ') . $location['title']
         );
+
+        if ($result['liked']) {
+            $actor = Auth::user();
+            $actorName = $actor['username'] ?? 'Pengguna';
+            Notification::create([
+                'user_id' => (int)$location['user_id'],
+                'actor_id' => (int)Auth::id(),
+                'type' => 'like',
+                'location_id' => $id,
+                'message' => "@{$actorName} menyukai (❤️) lokasi Anda \"{$location['title']}\".",
+            ]);
+        }
 
         if ($isAjax) {
             header('Content-Type: application/json; charset=utf-8');
@@ -468,7 +542,19 @@ class LocationController
         if (!Auth::check()) {
             $redirectTarget = '/locations/' . $id;
             $loginUrl = '/login?redirect=' . urlencode($redirectTarget);
-            if ($isAjax) {
+            if ($result['liked']) {
+            $actor = Auth::user();
+            $actorName = $actor['username'] ?? 'Pengguna';
+            Notification::create([
+                'user_id' => (int)$location['user_id'],
+                'actor_id' => (int)Auth::id(),
+                'type' => 'like',
+                'location_id' => $id,
+                'message' => "@{$actorName} menyukai (❤️) lokasi Anda \"{$location['title']}\".",
+            ]);
+        }
+
+        if ($isAjax) {
                 header('Content-Type: application/json; charset=utf-8');
                 http_response_code(401);
                 echo json_encode(['success' => false, 'error' => 'Silakan masuk terlebih dahulu.', 'login_url' => $loginUrl]);
@@ -479,7 +565,19 @@ class LocationController
 
         $location = Location::findWithDetails($id);
         if (!$location || ($location['approval_status'] !== 'Published' && !Auth::canManageLocation($location))) {
-            if ($isAjax) {
+            if ($result['liked']) {
+            $actor = Auth::user();
+            $actorName = $actor['username'] ?? 'Pengguna';
+            Notification::create([
+                'user_id' => (int)$location['user_id'],
+                'actor_id' => (int)Auth::id(),
+                'type' => 'like',
+                'location_id' => $id,
+                'message' => "@{$actorName} menyukai (❤️) lokasi Anda \"{$location['title']}\".",
+            ]);
+        }
+
+        if ($isAjax) {
                 header('Content-Type: application/json; charset=utf-8');
                 http_response_code(404);
                 echo json_encode(['success' => false, 'error' => 'Lokasi tidak ditemukan.']);
@@ -491,7 +589,19 @@ class LocationController
 
         $action = trim((string)($_POST['status_action'] ?? ''));
         if (!in_array($action, ['wishlist', 'visited', 'favorite', 'recommend'], true)) {
-            if ($isAjax) {
+            if ($result['liked']) {
+            $actor = Auth::user();
+            $actorName = $actor['username'] ?? 'Pengguna';
+            Notification::create([
+                'user_id' => (int)$location['user_id'],
+                'actor_id' => (int)Auth::id(),
+                'type' => 'like',
+                'location_id' => $id,
+                'message' => "@{$actorName} menyukai (❤️) lokasi Anda \"{$location['title']}\".",
+            ]);
+        }
+
+        if ($isAjax) {
                 header('Content-Type: application/json; charset=utf-8');
                 http_response_code(400);
                 echo json_encode(['success' => false, 'error' => 'Aksi status tidak valid.']);
@@ -503,6 +613,18 @@ class LocationController
         }
 
         $res = UserLocationStatus::applyAction((int)Auth::id(), $id, $action);
+
+        if ($result['liked']) {
+            $actor = Auth::user();
+            $actorName = $actor['username'] ?? 'Pengguna';
+            Notification::create([
+                'user_id' => (int)$location['user_id'],
+                'actor_id' => (int)Auth::id(),
+                'type' => 'like',
+                'location_id' => $id,
+                'message' => "@{$actorName} menyukai (❤️) lokasi Anda \"{$location['title']}\".",
+            ]);
+        }
 
         if ($isAjax) {
             header('Content-Type: application/json; charset=utf-8');
@@ -567,11 +689,181 @@ class LocationController
             exit;
         }
 
-        LocationReview::upsert($id, Auth::id(), $rating, $comment);
+        $reviewId = LocationReview::upsert($id, Auth::id(), $rating, $comment);
         ActivityLog::record('REVIEW_POST', 'location', $id, "Memberi ulasan {$rating} bintang pada: {$location['title']}");
+
+        $actor = Auth::user();
+        $actorId = (int)Auth::id();
+        $actorName = $actor['username'] ?? 'Pengguna';
+        $ownerId = (int)$location['user_id'];
+
+        $excludedForMentions = [];
+        if ($ownerId !== $actorId) {
+            Notification::create([
+                'user_id' => $ownerId,
+                'actor_id' => $actorId,
+                'type' => 'review',
+                'location_id' => $id,
+                'review_id' => $reviewId,
+                'message' => "@{$actorName} memberi ulasan ⭐ {$rating}/5 pada lokasi Anda \"{$location['title']}\".",
+            ]);
+            $excludedForMentions[] = $ownerId;
+        }
+        Notification::notifyMentions($comment, $actorId, $actorName, $id, $location['title'], $reviewId, null, $excludedForMentions);
 
         Auth::setFlash('success', 'Terima kasih! Ulasan dan skor bintang Anda telah disimpan.');
         header('Location: /locations/' . $id . '#reviews-section');
+        exit;
+    }
+
+    public function togglePinReview(int $reviewId): void
+    {
+        if (!Auth::check()) {
+            header('Location: /login');
+            exit;
+        }
+
+        $review = LocationReview::find($reviewId);
+        if (!$review) {
+            header('Location: /');
+            exit;
+        }
+
+        $locationId = (int)$review['location_id'];
+        $location = Location::findWithDetails($locationId);
+        if (!$location || (!Auth::isAdmin() && !Auth::isModerator() && (int)$location['user_id'] !== (int)Auth::id())) {
+            http_response_code(403);
+            exit;
+        }
+
+        LocationReview::togglePin($reviewId);
+        $nowPinned = empty($review['is_pinned']);
+        ActivityLog::record('REVIEW_PIN', 'location', $locationId, ($nowPinned ? 'Menyematkan (Pin)' : 'Melepas Pin') . " ulasan #{$reviewId} di {$location['title']}");
+        Auth::setFlash('success', $nowPinned ? 'Ulasan penting berhasil disematkan (Pin) di paling atas.' : 'Semat (Pin) ulasan dilepas.');
+        header('Location: /locations/' . $locationId . '#reviews-section');
+        exit;
+    }
+
+    public function storeReply(int $reviewId): void
+    {
+        $review = LocationReview::find($reviewId);
+        if (!$review) {
+            http_response_code(404);
+            return;
+        }
+
+        $locationId = (int)$review['location_id'];
+        if (!Auth::check()) {
+            Auth::redirectToLogin('/locations/' . $locationId . '#reviews-section', 'Silakan masuk terlebih dahulu untuk membalas ulasan.');
+        }
+
+        $location = Location::findWithDetails($locationId);
+        if (!$location) {
+            http_response_code(404);
+            return;
+        }
+
+        $comment = trim((string)($_POST['comment'] ?? ''));
+        $parentReplyId = isset($_POST['parent_reply_id']) && is_numeric($_POST['parent_reply_id']) ? (int)$_POST['parent_reply_id'] : null;
+
+        if ($comment === '') {
+            Auth::setFlash('danger', 'Balasan komentar tidak boleh kosong.');
+            header('Location: /locations/' . $locationId . '#reviews-section');
+            exit;
+        }
+
+        $parentReply = null;
+        if ($parentReplyId !== null && $parentReplyId > 0) {
+            $parentReply = LocationReview::findReply($parentReplyId);
+            if (!$parentReply || (int)$parentReply['review_id'] !== $reviewId) {
+                $parentReplyId = null;
+                $parentReply = null;
+            }
+        }
+
+        $actorId = (int)Auth::id();
+        $actor = Auth::user();
+        $actorName = $actor['username'] ?? 'Pengguna';
+
+        $replyId = LocationReview::createReply($reviewId, $actorId, $comment, $parentReplyId);
+        ActivityLog::record('REVIEW_REPLY', 'location', $locationId, "Membalas ulasan #{$reviewId} di: {$location['title']}");
+
+        // Notify parent reply author / review author / location owner (avoid duplicates & self)
+        $notifiedIds = [$actorId];
+        if ($parentReply && !in_array((int)$parentReply['user_id'], $notifiedIds, true)) {
+            $targetUid = (int)$parentReply['user_id'];
+            Notification::create([
+                'user_id' => $targetUid,
+                'actor_id' => $actorId,
+                'type' => 'reply',
+                'location_id' => $locationId,
+                'review_id' => $reviewId,
+                'reply_id' => $replyId,
+                'message' => "@{$actorName} membalas komentar Anda di \"{$location['title']}\".",
+            ]);
+            $notifiedIds[] = $targetUid;
+        }
+
+        $reviewAuthorId = (int)$review['user_id'];
+        if (!in_array($reviewAuthorId, $notifiedIds, true)) {
+            Notification::create([
+                'user_id' => $reviewAuthorId,
+                'actor_id' => $actorId,
+                'type' => 'reply',
+                'location_id' => $locationId,
+                'review_id' => $reviewId,
+                'reply_id' => $replyId,
+                'message' => "@{$actorName} membalas ulasan Anda di \"{$location['title']}\".",
+            ]);
+            $notifiedIds[] = $reviewAuthorId;
+        }
+
+        $locationOwnerId = (int)$location['user_id'];
+        if (!in_array($locationOwnerId, $notifiedIds, true)) {
+            Notification::create([
+                'user_id' => $locationOwnerId,
+                'actor_id' => $actorId,
+                'type' => 'reply',
+                'location_id' => $locationId,
+                'review_id' => $reviewId,
+                'reply_id' => $replyId,
+                'message' => "@{$actorName} menambahkan balasan komentar di lokasi Anda \"{$location['title']}\".",
+            ]);
+            $notifiedIds[] = $locationOwnerId;
+        }
+
+        Notification::notifyMentions($comment, $actorId, $actorName, $locationId, $location['title'], $reviewId, $replyId, $notifiedIds);
+
+        Auth::setFlash('success', 'Balasan komentar Anda berhasil dikirim.');
+        header('Location: /locations/' . $locationId . '#reviews-section');
+        exit;
+    }
+
+    public function deleteReply(int $replyId): void
+    {
+        if (!Auth::check()) {
+            header('Location: /login');
+            exit;
+        }
+
+        $reply = LocationReview::findReply($replyId);
+        if (!$reply) {
+            header('Location: /');
+            exit;
+        }
+
+        $locationId = (int)$reply['location_id'];
+        $location = Location::findWithDetails($locationId);
+        $isLocationOwner = $location && (int)$location['user_id'] === (int)Auth::id();
+
+        if ((int)$reply['user_id'] !== (int)Auth::id() && !$isLocationOwner && !Auth::isAdmin() && !Auth::isModerator()) {
+            http_response_code(403);
+            exit;
+        }
+
+        LocationReview::deleteReply($replyId);
+        Auth::setFlash('success', 'Balasan komentar berhasil dihapus.');
+        header('Location: /locations/' . $locationId . '#reviews-section');
         exit;
     }
 

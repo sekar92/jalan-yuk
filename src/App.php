@@ -7,6 +7,7 @@ use App\Controllers\ApiController;
 use App\Controllers\AuthController;
 use App\Controllers\CategoryController;
 use App\Controllers\DashboardController;
+use App\Controllers\FeedController;
 use App\Controllers\HomeController;
 use App\Controllers\LocationController;
 use App\Controllers\MapController;
@@ -48,6 +49,19 @@ class App
         }
         if ($uri === '/faq' && $isGet) {
             (new PageController())->faq();
+            return;
+        }
+
+        if ($uri === '/feeds' && $isGet) {
+            (new FeedController())->index();
+            return;
+        }
+        if ($uri === '/feeds/read-all' && $method === 'POST') {
+            (new FeedController())->markAllRead();
+            return;
+        }
+        if (preg_match('~^/feeds/(\d+)/read$~', $uri, $matches) && $method === 'POST') {
+            (new FeedController())->markRead((int)$matches[1]);
             return;
         }
 
@@ -169,6 +183,18 @@ class App
         }
         if (preg_match('~^/locations/reviews/(\d+)/delete$~', $uri, $matches) && $method === 'POST') {
             (new LocationController())->deleteReview((int)$matches[1]);
+            return;
+        }
+        if (preg_match('~^/locations/reviews/(\d+)/pin$~', $uri, $matches) && $method === 'POST') {
+            (new LocationController())->togglePinReview((int)$matches[1]);
+            return;
+        }
+        if (preg_match('~^/locations/reviews/(\d+)/reply$~', $uri, $matches) && $method === 'POST') {
+            (new LocationController())->storeReply((int)$matches[1]);
+            return;
+        }
+        if (preg_match('~^/locations/replies/(\d+)/delete$~', $uri, $matches) && $method === 'POST') {
+            (new LocationController())->deleteReply((int)$matches[1]);
             return;
         }
         if (preg_match('~^/locations/media/(\d+)/delete$~', $uri, $matches) && $method === 'POST') {

@@ -68,9 +68,10 @@ class Database
                 self::$driver = 'mysql';
                 self::$instance = $pdo;
 
-                // Auto-apply incremental schema migrations if user_location_statuses table is missing
+                // Auto-apply incremental schema migrations if core v2.4/v2.5 tables are missing
                 $hasUls = (bool)$pdo->query("SHOW TABLES LIKE 'user_location_statuses'")->fetchColumn();
-                if (!$hasUls) {
+                $hasNotif = (bool)$pdo->query("SHOW TABLES LIKE 'notifications'")->fetchColumn();
+                if (!$hasUls || !$hasNotif) {
                     self::ensureUpgrades($pdo, 'mysql');
                 }
 
@@ -348,6 +349,36 @@ class Database
                 CREATE INDEX IF NOT EXISTS idx_uls_location_rec ON user_location_statuses(location_id, is_recommended);
                 CREATE INDEX IF NOT EXISTS idx_uls_user_visit ON user_location_statuses(user_id, visit_status);
                 CREATE INDEX IF NOT EXISTS idx_uls_user_fav ON user_location_statuses(user_id, is_favorite);
+
+                CREATE TABLE IF NOT EXISTS location_review_replies (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    review_id INTEGER NOT NULL,
+                    parent_reply_id INTEGER NULL DEFAULT NULL,
+                    user_id INTEGER NOT NULL,
+                    comment TEXT NOT NULL,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (review_id) REFERENCES location_reviews(id) ON DELETE CASCADE,
+                    FOREIGN KEY (parent_reply_id) REFERENCES location_review_replies(id) ON DELETE CASCADE,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                );
+                CREATE INDEX IF NOT EXISTS idx_reply_review ON location_review_replies(review_id, created_at);
+
+                CREATE TABLE IF NOT EXISTS notifications (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    actor_id INTEGER NULL,
+                    type VARCHAR(20) NOT NULL CHECK(type IN ('review', 'reply', 'mention', 'like')),
+                    location_id INTEGER NULL,
+                    review_id INTEGER NULL,
+                    reply_id INTEGER NULL,
+                    message VARCHAR(255) NOT NULL,
+                    is_read INTEGER NOT NULL DEFAULT 0,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                    FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL,
+                    FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE
+                );
+                CREATE INDEX IF NOT EXISTS idx_notif_user_read ON notifications(user_id, is_read, created_at);
             ");
 
             // Upgrade SQLite location_media CHECK constraint to allow 'Video' if created with older schema
@@ -478,8 +509,43 @@ class Database
                     CONSTRAINT `fk_uls_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
                     CONSTRAINT `fk_uls_location` FOREIGN KEY (`location_id`) REFERENCES `locations`(`id`) ON DELETE CASCADE
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+                CREATE TABLE IF NOT EXISTS `location_review_replies` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `review_id` INT NOT NULL,
+                    `parent_reply_id` INT NULL DEFAULT NULL,
+                    `user_id` INT NOT NULL,
+                    `comment` TEXT NOT NULL,
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX `idx_reply_review` (`review_id`, `created_at`),
+                    INDEX `idx_reply_parent` (`parent_reply_id`),
+                    CONSTRAINT `fk_reply_review` FOREIGN KEY (`review_id`) REFERENCES `location_reviews`(`id`) ON DELETE CASCADE,
+                    CONSTRAINT `fk_reply_parent` FOREIGN KEY (`parent_reply_id`) REFERENCES `location_review_replies`(`id`) ON DELETE CASCADE,
+                    CONSTRAINT `fk_reply_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+                CREATE TABLE IF NOT EXISTS `notifications` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `user_id` INT NOT NULL,
+                    `actor_id` INT NULL,
+                    `type` ENUM('review', 'reply', 'mention', 'like') NOT NULL,
+                    `location_id` INT NULL,
+                    `review_id` INT NULL,
+                    `reply_id` INT NULL,
+                    `message` VARCHAR(255) NOT NULL,
+                    `is_read` TINYINT(1) NOT NULL DEFAULT 0,
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX `idx_notif_user_read` (`user_id`, `is_read`, `created_at`),
+                    CONSTRAINT `fk_notif_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+                    CONSTRAINT `fk_notif_actor` FOREIGN KEY (`actor_id`) REFERENCES `users`(`id`) ON DELETE SET NULL,
+                    CONSTRAINT `fk_notif_location` FOREIGN KEY (`location_id`) REFERENCES `locations`(`id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             ");
         }
+
+        self::addMissingColumns($pdo, $driver, 'location_reviews', [
+            'is_pinned' => $driver === 'mysql' ? 'TINYINT(1) NOT NULL DEFAULT 0' : 'INTEGER NOT NULL DEFAULT 0',
+        ]);
 
         // Migrate legacy locations.visit_status -> user_location_statuses and drop old column safely
         self::migrateLegacyVisitStatus($pdo, $driver);

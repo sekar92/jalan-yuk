@@ -1,6 +1,7 @@
 <?php
 use App\Helpers\Auth;
 use App\Helpers\MediaHelper;
+use App\Helpers\MentionHelper;
 use App\Models\Location;
 
 $pageTitle = mb_strimwidth($location['title'] . ' - Jalan Yuk!', 0, 60, '...');
@@ -399,7 +400,7 @@ $embedSnippet = '<div style="border:1px solid #e2e8f0;border-radius:12px;padding
 
                         <div>
                             <label for="review_comment" class="sr-only">Komentar Ulasan</label>
-                            <textarea name="comment" id="review_comment" rows="3" class="form-control" placeholder="Bagikan pengalaman berkunjung, rasa makanan, harga, atau suasana tempat ini..." required><?= htmlspecialchars($myReview['comment'] ?? '') ?></textarea>
+                            <textarea name="comment" id="review_comment" rows="3" class="form-control" placeholder="Bagikan pengalaman berkunjung, rasa makanan, harga... Gunakan @username untuk menyebut pengguna lain." required><?= htmlspecialchars($myReview['comment'] ?? '') ?></textarea>
                         </div>
 
                         <div class="flex justify-end">
@@ -415,31 +416,49 @@ $embedSnippet = '<div style="border:1px solid #e2e8f0;border-radius:12px;padding
                     </div>
                 <?php endif; ?>
 
-                <!-- Reviews List -->
+                <!-- Reviews List (Pinned + Threaded Replies + @Mentions) -->
                 <?php if (empty($reviews)): ?>
                     <p class="text-sm text-slate-500 text-center py-6">Belum ada ulasan pengguna. Jadilah yang pertama mengulas tempat ini!</p>
                 <?php else: ?>
+                    <?php $canPinReviews = Auth::check() && ((int)$location['user_id'] === (int)Auth::id() || Auth::isAdmin() || Auth::isModerator()); ?>
                     <div class="space-y-4">
                         <?php foreach ($reviews as $rev): ?>
-                            <?php $revName = !empty($rev['full_name']) ? $rev['full_name'] : $rev['username']; ?>
-                            <div class="p-4 rounded-2xl border border-slate-100 bg-slate-50/50 space-y-2">
+                            <?php
+                            $revName = !empty($rev['full_name']) ? $rev['full_name'] : $rev['username'];
+                            $isPinned = !empty($rev['is_pinned']);
+                            $revReplies = $repliesByReview[(int)$rev['id']] ?? [];
+                            ?>
+                            <div class="p-4 rounded-2xl border space-y-3 <?= $isPinned ? 'border-amber-300 bg-amber-50/40 shadow-xs' : 'border-slate-100 bg-slate-50/50' ?>">
                                 <div class="flex items-start justify-between gap-3">
-                                    <a href="/u/<?= urlencode($rev['username']) ?>" class="flex items-center gap-2.5 group">
+                                    <a href="/u/<?= urlencode($rev['username']) ?>" class="flex items-center gap-2.5 group min-w-0">
                                         <?php if (!empty($rev['avatar_path'])): ?>
-                                            <img src="/uploads/avatars/<?= htmlspecialchars($rev['avatar_path']) ?>" alt="<?= htmlspecialchars($revName) ?>" class="w-9 h-9 rounded-full object-cover">
+                                            <img src="/uploads/avatars/<?= htmlspecialchars($rev['avatar_path']) ?>" alt="<?= htmlspecialchars($revName) ?>" class="w-9 h-9 rounded-full object-cover shrink-0">
                                         <?php else: ?>
-                                            <span class="w-9 h-9 rounded-full bg-slate-700 text-white text-xs font-bold inline-flex items-center justify-center"><?= strtoupper(substr($rev['username'], 0, 1)) ?></span>
+                                            <span class="w-9 h-9 rounded-full bg-slate-700 text-white text-xs font-bold inline-flex items-center justify-center shrink-0"><?= strtoupper(substr($rev['username'], 0, 1)) ?></span>
                                         <?php endif; ?>
-                                        <div>
-                                            <div class="text-sm font-bold text-slate-900 group-hover:text-blue-600"><?= htmlspecialchars($revName) ?></div>
+                                        <div class="min-w-0">
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                <span class="text-sm font-bold text-slate-900 group-hover:text-blue-600 truncate"><?= htmlspecialchars($revName) ?></span>
+                                                <span class="text-[11px] text-slate-400">@<?= htmlspecialchars($rev['username']) ?></span>
+                                                <?php if ($isPinned): ?>
+                                                    <span class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 text-[10px] font-extrabold">📌 Disematkan</span>
+                                                <?php endif; ?>
+                                            </div>
                                             <div class="text-[11px] text-slate-400"><?= date('d M Y, H:i', strtotime($rev['updated_at'] ?? $rev['created_at'])) ?></div>
                                         </div>
                                     </a>
 
-                                    <div class="flex items-center gap-2">
+                                    <div class="flex items-center gap-1.5 shrink-0">
                                         <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
                                             <?= str_repeat('★', (int)$rev['rating']) . str_repeat('☆', 5 - (int)$rev['rating']) ?>
                                         </span>
+                                        <?php if ($canPinReviews): ?>
+                                            <form action="/locations/reviews/<?= $rev['id'] ?>/pin" method="POST">
+                                                <button type="submit" class="px-2 py-0.5 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer <?= $isPinned ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50' ?>" title="<?= $isPinned ? 'Lepas semat (Unpin)' : 'Sematkan komentar penting (Pin)' ?>">
+                                                    📌 <?= $isPinned ? 'Pinned' : 'Pin' ?>
+                                                </button>
+                                            </form>
+                                        <?php endif; ?>
                                         <?php if (Auth::check() && (Auth::id() === (int)$rev['user_id'] || Auth::isAdmin() || Auth::isModerator())): ?>
                                             <form action="/locations/reviews/<?= $rev['id'] ?>/delete" method="POST" onsubmit="return confirm('Hapus ulasan ini?');">
                                                 <button type="submit" class="text-xs text-red-500 hover:text-red-700 font-bold px-1.5 py-0.5 cursor-pointer" title="Hapus ulasan">&times;</button>
@@ -447,7 +466,93 @@ $embedSnippet = '<div style="border:1px solid #e2e8f0;border-radius:12px;padding
                                         <?php endif; ?>
                                     </div>
                                 </div>
-                                <p class="text-sm text-slate-700 leading-relaxed pl-11"><?= nl2br(htmlspecialchars($rev['comment'])) ?></p>
+
+                                <div class="text-sm text-slate-700 leading-relaxed pl-11">
+                                    <?= MentionHelper::renderComment($rev['comment']) ?>
+                                </div>
+
+                                <!-- Reply Trigger -->
+                                <div class="pl-11 flex items-center gap-3">
+                                    <?php if (Auth::check()): ?>
+                                        <button type="button"
+                                                class="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
+                                                data-reply-toggle="reply-form-<?= $rev['id'] ?>"
+                                                data-reply-target-user="<?= htmlspecialchars($rev['username']) ?>"
+                                                data-parent-reply-id="">
+                                            💬 Balas
+                                        </button>
+                                    <?php else: ?>
+                                        <a href="/login?redirect=<?= urlencode('/locations/' . $location['id'] . '#reviews-section') ?>" class="text-xs font-semibold text-slate-500 hover:text-blue-600">
+                                            💬 Masuk untuk membalas
+                                        </a>
+                                    <?php endif; ?>
+                                    <?php if (!empty($revReplies)): ?>
+                                        <span class="text-[11px] text-slate-400"><?= count($revReplies) ?> balasan</span>
+                                    <?php endif; ?>
+                                </div>
+
+                                <!-- Threaded Replies List -->
+                                <?php if (!empty($revReplies)): ?>
+                                    <div class="ml-6 sm:ml-11 pl-3.5 border-l-2 border-slate-200 space-y-2.5 pt-1">
+                                        <?php foreach ($revReplies as $rp): ?>
+                                            <?php $rpName = !empty($rp['full_name']) ? $rp['full_name'] : $rp['username']; ?>
+                                            <div class="p-3 rounded-xl bg-white border border-slate-200/80 space-y-1.5">
+                                                <div class="flex items-start justify-between gap-2">
+                                                    <div class="flex items-center gap-2 min-w-0">
+                                                        <a href="/u/<?= urlencode($rp['username']) ?>" class="inline-flex items-center gap-1.5 group min-w-0">
+                                                            <?php if (!empty($rp['avatar_path'])): ?>
+                                                                <img src="/uploads/avatars/<?= htmlspecialchars($rp['avatar_path']) ?>" alt="<?= htmlspecialchars($rpName) ?>" class="w-6 h-6 rounded-full object-cover shrink-0">
+                                                            <?php else: ?>
+                                                                <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-[10px] font-bold inline-flex items-center justify-center shrink-0"><?= strtoupper(substr($rp['username'], 0, 1)) ?></span>
+                                                            <?php endif; ?>
+                                                            <span class="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate"><?= htmlspecialchars($rpName) ?></span>
+                                                        </a>
+                                                        <span class="text-[10px] text-slate-400">&bull; <?= date('d M Y, H:i', strtotime($rp['created_at'])) ?></span>
+                                                    </div>
+
+                                                    <div class="flex items-center gap-2 shrink-0">
+                                                        <?php if (Auth::check()): ?>
+                                                            <button type="button"
+                                                                    class="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer"
+                                                                    data-reply-toggle="reply-form-<?= $rev['id'] ?>"
+                                                                    data-reply-target-user="<?= htmlspecialchars($rp['username']) ?>"
+                                                                    data-parent-reply-id="<?= (int)$rp['id'] ?>">
+                                                                Balas
+                                                            </button>
+                                                        <?php endif; ?>
+                                                        <?php if (Auth::check() && (Auth::id() === (int)$rp['user_id'] || (int)$location['user_id'] === (int)Auth::id() || Auth::isAdmin() || Auth::isModerator())): ?>
+                                                            <form action="/locations/replies/<?= $rp['id'] ?>/delete" method="POST" onsubmit="return confirm('Hapus balasan ini?');">
+                                                                <button type="submit" class="text-xs text-red-500 hover:text-red-700 font-bold cursor-pointer" title="Hapus balasan">&times;</button>
+                                                            </form>
+                                                        <?php endif; ?>
+                                                    </div>
+                                                </div>
+
+                                                <?php if (!empty($rp['parent_username'])): ?>
+                                                    <div class="text-[11px] text-slate-400">
+                                                        ↳ Membalas <a href="/u/<?= urlencode($rp['parent_username']) ?>" class="font-semibold text-slate-600 hover:underline">@<?= htmlspecialchars($rp['parent_username']) ?></a>
+                                                    </div>
+                                                <?php endif; ?>
+
+                                                <div class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                                                    <?= MentionHelper::renderComment($rp['comment']) ?>
+                                                </div>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php endif; ?>
+
+                                <!-- Inline Reply Form -->
+                                <?php if (Auth::check()): ?>
+                                    <form action="/locations/reviews/<?= $rev['id'] ?>/reply" method="POST" id="reply-form-<?= $rev['id'] ?>" class="hidden ml-6 sm:ml-11 p-3 rounded-xl bg-white border border-blue-200 space-y-2">
+                                        <input type="hidden" name="parent_reply_id" value="">
+                                        <textarea name="comment" rows="2" class="form-control text-xs" placeholder="Tulis balasan Anda... Gunakan @username untuk mention." required></textarea>
+                                        <div class="flex items-center justify-end gap-2">
+                                            <button type="button" class="btn btn-outline btn-xs" data-reply-cancel="reply-form-<?= $rev['id'] ?>">Batal</button>
+                                            <button type="submit" class="btn btn-primary btn-xs">Kirim Balasan</button>
+                                        </div>
+                                    </form>
+                                <?php endif; ?>
                             </div>
                         <?php endforeach; ?>
                     </div>
