@@ -1,6 +1,6 @@
 # Jalan Yuk! 📍
 
-[![Version](https://img.shields.io/badge/version-2.4.1-2563eb.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.5.0-2563eb.svg)](CHANGELOG.md)
 [![Ecosystem](https://img.shields.io/badge/Kelautan.ID-Portal%20Maritim%20Indonesia-0ea5e9.svg)](https://kelautan.id)
 
 Aplikasi web responsif dan PWA-ready untuk penanda lokasi, kurasi tempat wisata/kuliner/servis, manajemen tautan Google Maps, serta embed review media sosial (TikTok, Instagram, YouTube) berbasis **PHP & MySQL** (dengan SQLite fallback).
@@ -27,7 +27,7 @@ Aplikasi web responsif dan PWA-ready untuk penanda lokasi, kurasi tempat wisata/
 3. **Status 3-Lapis Multi-User, Komunitas & Jelajah:**
    - **Status Operasional Global & Pilihan Editor:** Penanda kondisi tempat (*Aktif/Buka*, *Tutup Sementara*, *Tutup Permanen*, *Perlu Verifikasi Tutup*), lencana **Pilihan Editor**, serta fitur **Laporkan Tempat Tutup**.
    - **Status Personal per Pengguna:** Setiap pengguna dapat menandai **Wishlist**, **Sudah Dikunjungi**, **Favorit**, dan **Rekomendasikan** secara independen tanpa saling menimpa.
-   - **Rating Bintang, Love & Peringkat Kategori (`/categories`):** Skor bintang 1–5, tombol Love AJAX, dan papan peringkat tempat per kategori.
+   - **Ulasan Pin, Threaded Reply, `@mention` & Feeds (`/feeds`):** Skor bintang 1–5, tombol Love AJAX, **Pin Komentar** penting (oleh Kurator/Moderator/Admin), **balasan komentar berantai**, **`@mention`** pengguna, serta halaman **Feeds Notifikasi** untuk ulasan, reply, mention, dan Love.
    - **Profil Publik Kurator (`/u/{username}`) & Koleksi Saya (`/my-locations`):** Foto profil, bio, tautan media sosial, statistik kurasi, serta tab **Tempat Kurasi**, **Wishlist**, **Sudah Dikunjungi**, dan **Favorit** (termasuk tempat yang ditandai dari kurator lain).
    - **Jelajah Responsif:** Filter kombinasi (*Pilihan Editor*, *Paling Direkomendasikan*, *Daftar Saya*), paginasi 9 tempat/halaman, *auto-load* saat scroll, dan tombol melayang **Back to Top**.
    - **Bagikan & Blog Embed:** Tombol salin link, share ke media sosial, serta cuplikan embed HTML untuk Blogspot/WordPress.
@@ -114,9 +114,9 @@ jalan-yuk/
 └── src/
     ├── App.php               # Routing & kernel aplikasi
     ├── Config/               # AppInfo & Database
-    ├── Controllers/          # Home, Location, Map, Category, Profile, Dashboard, Admin, Moderator, Page, Auth, Api
-    ├── Helpers/              # Auth, AiHelper, MapsHelper, MediaHelper, MarkdownHelper, Mailer
-    ├── Models/               # User, Category, Location, UserLocationStatus, LocationMedia, FeaturedBanner, SiteSetting, ActivityLog, dll.
+    ├── Controllers/          # Home, Location, Map, Category, Profile, Feed, Dashboard, Admin, Moderator, Page, Auth, Api
+    ├── Helpers/              # Auth, AiHelper, MapsHelper, MediaHelper, MarkdownHelper, MentionHelper, Mailer
+    ├── Models/               # User, Category, Location, UserLocationStatus, LocationReview, Notification, LocationMedia, FeaturedBanner, SiteSetting, ActivityLog, dll.
     └── Views/                # Layout (header/navbar/footer) & tampilan antarmuka
 ```
 

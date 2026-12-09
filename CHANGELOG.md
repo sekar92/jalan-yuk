@@ -4,6 +4,18 @@ Seluruh catatan pembaruan resmi aplikasi **Jalan Yuk!** (`https://jalanyuk.kelau
 
 ---
 
+## [2.5.0] — 2026-12-09
+
+### Ditambahkan
+- **Pin Komentar / Ulasan Penting:** Kurator pemilik lokasi, Moderator, dan Admin dapat menyematkan ulasan penting ke urutan paling atas (`is_pinned` pada `location_reviews` via `POST /locations/reviews/{id}/pin`).
+- **Threaded Comments / Reply Berantai:** Pengguna dapat saling membalas ulasan maupun membalas balasan lain secara bertingkat (tabel `location_review_replies` via `POST /locations/reviews/{id}/reply`).
+- **Mention `@username`:** Menyebut `@username` dalam ulasan atau balasan otomatis berubah menjadi tautan ke profil `/u/{username}` dan memicu notifikasi ke pengguna terkait (`MentionHelper`).
+- **Halaman Feeds & Notifikasi (`/feeds`):**
+  - Menampung notifikasi **Ulasan & Rating (⭐)**, **Balasan Komentar (💬)**, **Mention (📣)**, dan **Love (❤️)** pada tabel `notifications`.
+  - Dilengkapi ikon lonceng **🔔** beserta badge jumlah notifikasi belum dibaca di navbar dan tombol **Tandai Semua Dibaca**.
+
+---
+
 ## [2.4.1] — 2026-12-09
 
 ### Ditambahkan & Dirapikan
