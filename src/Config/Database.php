@@ -67,6 +67,13 @@ class Database
 
                 self::$driver = 'mysql';
                 self::$instance = $pdo;
+
+                // Auto-apply incremental schema migrations if user_location_statuses table is missing
+                $hasUls = (bool)$pdo->query("SHOW TABLES LIKE 'user_location_statuses'")->fetchColumn();
+                if (!$hasUls) {
+                    self::ensureUpgrades($pdo, 'mysql');
+                }
+
                 return self::$instance;
             } catch (PDOException $e) {
                 if (!$fallback) {
