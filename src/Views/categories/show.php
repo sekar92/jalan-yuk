@@ -91,7 +91,17 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                             <a href="/locations/<?= $loc['id'] ?>" class="text-base sm:text-lg font-extrabold text-slate-900 hover:text-blue-600 transition-colors">
                                 <?= htmlspecialchars($loc['title']) ?>
                             </a>
-                            <span class="badge badge-status-<?= strtolower($loc['visit_status']) ?>"><?= htmlspecialchars($loc['visit_status']) ?></span>
+                            <?php if (!empty($loc['is_editor_pick'])): ?>
+                                <span class="badge bg-amber-400 text-amber-950">✨ Pilihan Editor</span>
+                            <?php endif; ?>
+                            <?php if (($loc['operational_status'] ?? 'active') === 'permanently_closed'): ?>
+                                <span class="badge bg-red-600 text-white">Tutup Permanen</span>
+                            <?php elseif (($loc['operational_status'] ?? 'active') === 'temporarily_closed'): ?>
+                                <span class="badge bg-amber-500 text-white">Tutup Sementara</span>
+                            <?php endif; ?>
+                            <?php if ((int)($loc['recommendation_count'] ?? 0) > 0): ?>
+                                <span class="badge bg-blue-50 text-blue-700">👍 <?= (int)$loc['recommendation_count'] ?> Rekomendasi</span>
+                            <?php endif; ?>
                         </div>
 
                         <?php if (!empty($loc['description'])): ?>

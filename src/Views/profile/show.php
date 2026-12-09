@@ -111,7 +111,12 @@ $isOwnProfile = Auth::check() && Auth::id() === (int)$profileUser['id'];
                 <div class="flex-1 space-y-2">
                     <div class="flex flex-wrap items-center gap-2">
                         <a href="/categories/<?= htmlspecialchars($topLocation['category_slug']) ?>" class="badge badge-category hover:opacity-90"><?= htmlspecialchars($topLocation['category_name']) ?></a>
-                        <span class="badge badge-status-<?= strtolower($topLocation['visit_status']) ?>"><?= htmlspecialchars($topLocation['visit_status']) ?></span>
+                        <?php if (!empty($topLocation['is_editor_pick'])): ?>
+                            <span class="badge bg-amber-400 text-amber-950">✨ Pilihan Editor</span>
+                        <?php endif; ?>
+                        <?php if ((int)($topLocation['recommendation_count'] ?? 0) > 0): ?>
+                            <span class="badge bg-blue-50 text-blue-700">👍 <?= (int)$topLocation['recommendation_count'] ?> Rekomendasi</span>
+                        <?php endif; ?>
                     </div>
                     <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
                         <a href="/locations/<?= $topLocation['id'] ?>" class="hover:text-blue-600 transition-colors"><?= htmlspecialchars($topLocation['title']) ?></a>

@@ -63,12 +63,31 @@ $embedSnippet = '<div style="border:1px solid #e2e8f0;border-radius:12px;padding
                 <?php endif; ?>
 
                 <div class="p-6 sm:p-8 space-y-5">
+                    <?php
+                    $opStatus = $location['operational_status'] ?? 'active';
+                    $isEditorPick = !empty($location['is_editor_pick']);
+                    $recCount = (int)($location['recommendation_count'] ?? 0);
+                    $myVisit = $location['my_visit_status'] ?? null;
+                    $myFav = !empty($location['my_is_favorite']);
+                    $myRec = !empty($location['my_is_recommended']);
+                    $isLoggedIn = Auth::check();
+                    $loginRedirectUrl = '/login?redirect=' . urlencode('/locations/' . $location['id']);
+                    ?>
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex flex-wrap items-center gap-2">
                             <a href="/categories/<?= htmlspecialchars($location['category_slug']) ?>" class="badge badge-category hover:opacity-90"><?= htmlspecialchars($location['category_name']) ?></a>
-                            <span class="badge badge-status-<?= strtolower($location['visit_status']) ?>">
-                                <?= $location['visit_status'] === 'Favorite' ? '⭐ Rekomendasi Favorite' : ($location['visit_status'] === 'Visited' ? '✅ Pernah Dikunjungi' : '📌 Ingin Dikunjungi') ?>
-                            </span>
+                            <?php if ($opStatus === 'permanently_closed'): ?>
+                                <span class="badge bg-red-600 text-white">✕ Tutup Permanen</span>
+                            <?php elseif ($opStatus === 'temporarily_closed'): ?>
+                                <span class="badge bg-amber-500 text-white">⚠ Tutup Sementara</span>
+                            <?php elseif ($opStatus === 'needs_verification'): ?>
+                                <span class="badge bg-orange-500 text-white">⏳ Perlu Verifikasi Tutup</span>
+                            <?php else: ?>
+                                <span class="badge bg-emerald-100 text-emerald-800">● Buka / Aktif</span>
+                            <?php endif; ?>
+                            <?php if ($isEditorPick): ?>
+                                <span class="badge bg-amber-400 text-amber-950">✨ Pilihan Editor</span>
+                            <?php endif; ?>
                             <?php if (Auth::isModerator() || Auth::isAdmin()): ?>
                                 <span class="badge badge-approval-<?= strtolower($location['approval_status']) ?>">
                                     Kurasi: <?= htmlspecialchars($location['approval_status']) ?>
@@ -87,9 +106,69 @@ $embedSnippet = '<div style="border:1px solid #e2e8f0;border-radius:12px;padding
                         </form>
                     </div>
 
-                    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
-                        <?= htmlspecialchars($location['title']) ?>
-                    </h1>
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                            <?= htmlspecialchars($location['title']) ?>
+                        </h1>
+                        <p class="text-xs font-semibold text-blue-700 mt-1.5" id="rec-summary-text">
+                            👍 Direkomendasikan oleh <strong id="rec-count-value"><?= $recCount ?></strong> pengguna komunitas
+                        </p>
+                    </div>
+
+                    <!-- Personal Status & Community Action Bar -->
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5" id="personal-status-bar" data-location-id="<?= $location['id'] ?>">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Status Daftar Saya:</span>
+                            <?php if ($opStatus === 'active'): ?>
+                                <?php if ($isLoggedIn): ?>
+                                    <form action="/locations/<?= $location['id'] ?>/report-closed" method="POST" onsubmit="return confirm('Laporkan bahwa tempat ini sudah tutup agar ditinjau Moderator?');">
+                                        <button type="submit" class="text-[11px] font-semibold text-slate-500 hover:text-red-600 transition-colors cursor-pointer">
+                                            🚩 Laporkan Tempat Tutup
+                                        </button>
+                                    </form>
+                                <?php else: ?>
+                                    <a href="<?= htmlspecialchars($loginRedirectUrl) ?>" class="text-[11px] font-semibold text-slate-400 hover:text-blue-600">
+                                        🚩 Laporkan Tempat Tutup
+                                    </a>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                        </div>
+
+                        <?php if ($isLoggedIn): ?>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button"
+                                        data-personal-status-btn="wishlist"
+                                        data-active="<?= $myVisit === 'wishlist' ? '1' : '0' ?>"
+                                        class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer <?= $myVisit === 'wishlist' ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-indigo-50' ?>">
+                                    📌 Wishlist
+                                </button>
+                                <button type="button"
+                                        data-personal-status-btn="visited"
+                                        data-active="<?= $myVisit === 'visited' ? '1' : '0' ?>"
+                                        class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer <?= $myVisit === 'visited' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-emerald-50' ?>">
+                                    ✅ Sudah Dikunjungi
+                                </button>
+                                <button type="button"
+                                        data-personal-status-btn="favorite"
+                                        data-active="<?= $myFav ? '1' : '0' ?>"
+                                        class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer <?= $myFav ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-50' ?>">
+                                    ⭐ Favorit
+                                </button>
+                                <button type="button"
+                                        data-personal-status-btn="recommend"
+                                        data-active="<?= $myRec ? '1' : '0' ?>"
+                                        class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer <?= $myRec ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-blue-50' ?>"
+                                        title="Otomatis menandai Sudah Dikunjungi">
+                                    👍 Rekomendasikan
+                                </button>
+                            </div>
+                        <?php else: ?>
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                                <span>Masuk untuk menandai <strong>Wishlist</strong>, <strong>Sudah Dikunjungi</strong>, <strong>Favorit</strong>, atau <strong>Rekomendasikan</strong> tempat ini.</span>
+                                <a href="<?= htmlspecialchars($loginRedirectUrl) ?>" class="btn btn-primary btn-xs shrink-0">Masuk Sekarang</a>
+                            </div>
+                        <?php endif; ?>
+                    </div>
 
                     <!-- Dual Ratings Summary (Google Maps + JalanYuk Community) -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

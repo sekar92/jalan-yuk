@@ -14,6 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initDynamicMediaInputs();
     initSocialThumbnailFetcher();
     initShareAndLike();
+    initPersonalStatusButtons();
     initFormSubmitFeedback();
     initSingleSpotMap();
     initMasterMap();
@@ -780,6 +781,84 @@ function initShareAndLike() {
 }
 
 /* -------------------------------------------------------------
+ * 2b-2. Personal Location Status Toggles (Wishlist / Visited / Favorite / Recommend)
+ * ------------------------------------------------------------- */
+function initPersonalStatusButtons() {
+    const bar = document.getElementById('personal-status-bar');
+    if (!bar) return;
+
+    const locationId = bar.dataset.locationId;
+    const buttons = Array.from(bar.querySelectorAll('[data-personal-status-btn]'));
+    const recCountEl = document.getElementById('rec-count-value');
+    if (!locationId || buttons.length === 0) return;
+
+    const activeStyles = {
+        wishlist: ['bg-indigo-600', 'text-white', 'border-indigo-600', 'shadow-sm'],
+        visited: ['bg-emerald-600', 'text-white', 'border-emerald-600', 'shadow-sm'],
+        favorite: ['bg-amber-500', 'text-white', 'border-amber-500', 'shadow-sm'],
+        recommend: ['bg-blue-600', 'text-white', 'border-blue-600', 'shadow-sm'],
+    };
+    const inactiveClasses = ['bg-white', 'text-slate-700', 'border-slate-200'];
+
+    const syncButtons = (state) => {
+        const activeMap = {
+            wishlist: state.visit_status === 'wishlist',
+            visited: state.visit_status === 'visited',
+            favorite: Number(state.is_favorite) === 1,
+            recommend: Number(state.is_recommended) === 1,
+        };
+
+        buttons.forEach((btn) => {
+            const key = btn.dataset.personalStatusBtn;
+            const isActive = Boolean(activeMap[key]);
+            btn.dataset.active = isActive ? '1' : '0';
+            (activeStyles[key] || []).forEach((c) => btn.classList.toggle(c, isActive));
+            inactiveClasses.forEach((c) => btn.classList.toggle(c, !isActive));
+        });
+
+        if (recCountEl && state.recommendation_count !== undefined) {
+            recCountEl.textContent = String(state.recommendation_count);
+        }
+    };
+
+    buttons.forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const action = btn.dataset.personalStatusBtn;
+            buttons.forEach((b) => { b.disabled = true; });
+            try {
+                const fd = new FormData();
+                fd.append('status_action', action);
+                const res = await fetch(`/locations/${locationId}/status`, {
+                    method: 'POST',
+                    body: fd,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                });
+                if (res.status === 401) {
+                    let loginUrl = '/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search);
+                    try {
+                        const errData = await res.json();
+                        if (errData && errData.login_url) loginUrl = errData.login_url;
+                    } catch (_) {}
+                    window.location.href = loginUrl;
+                    return;
+                }
+                const data = await res.json();
+                if (res.ok && data && data.success) {
+                    syncButtons(data);
+                }
+            } catch (err) {
+                console.error('Personal status update error:', err);
+            } finally {
+                buttons.forEach((b) => { b.disabled = false; });
+            }
+        });
+    });
+}
+
+/* -------------------------------------------------------------
  * 2c. Form Submit Feedback & Mobile URL Sanitization
  * ------------------------------------------------------------- */
 function initFormSubmitFeedback() {
@@ -881,6 +960,7 @@ function initMasterMap() {
 
     const categorySelect = document.getElementById('map-filter-category');
     const statusSelect = document.getElementById('map-filter-status');
+    const showClosedCheckbox = document.getElementById('map-filter-show-closed');
     const searchInput = document.getElementById('map-search-query');
     const sidebarList = document.getElementById('map-spots-sidebar-list');
     const countIndicator = document.getElementById('spots-count-indicator');
@@ -987,7 +1067,8 @@ function initMasterMap() {
     async function loadMapData(shouldFitOnAll = true) {
         const params = new URLSearchParams();
         if (categorySelect && categorySelect.value) params.set('category', categorySelect.value);
-        if (statusSelect && statusSelect.value) params.set('status', statusSelect.value);
+        if (statusSelect && statusSelect.value) params.set('my_status', statusSelect.value);
+        if (showClosedCheckbox && showClosedCheckbox.checked) params.set('show_closed', '1');
         if (searchInput && searchInput.value.trim()) params.set('q', searchInput.value.trim());
 
         if (countIndicator) countIndicator.textContent = 'Memuat lokasi...';
@@ -1030,14 +1111,22 @@ function initMasterMap() {
 
             const marker = L.marker([lat, lng]);
 
-            const statusBadge = loc.visit_status === 'Favorite' ? '⭐ Favorite' : (loc.visit_status === 'Visited' ? '✅ Visited' : '📌 Wishlist');
-            const distText = loc._distanceKm !== null && loc._distanceKm !== undefined ? ` &bull; 📍 ${formatDistance(loc._distanceKm)}` : '';
+            const opStatus = loc.operational_status || 'active';
+            let statusBadge = opStatus === 'permanently_closed'
+                ? '<span class="badge bg-red-600 text-white">Tutup Permanen</span>'
+                : (opStatus === 'temporarily_closed'
+                    ? '<span class="badge bg-amber-500 text-white">Tutup Sementara</span>'
+                    : '<span class="badge bg-emerald-100 text-emerald-800">● Aktif</span>');
+            if (loc.is_editor_pick) {
+                statusBadge += ' <span class="badge bg-amber-400 text-amber-950">✨ Editor</span>';
+            }
+            const distText = loc._distanceKm !== null && loc._distanceKm !== undefined ? ` <span class="text-xs font-bold text-blue-600">&bull; 📍 ${formatDistance(loc._distanceKm)}</span>` : '';
 
             const popupContent = `
                 <div class="map-popup-card">
                     <span class="badge badge-category" style="margin-bottom: 4px;">${escapeHtml(loc.category_name)}</span>
                     <h4 class="popup-title">${escapeHtml(loc.title)}</h4>
-                    <span class="badge badge-status-${loc.visit_status.toLowerCase()}">${statusBadge}${distText}</span>
+                    <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:6px;">${statusBadge}${distText}</div>
                     ${loc.personal_notes ? `<p class="popup-notes">💡 ${escapeHtml(loc.personal_notes)}</p>` : ''}
                     <div class="popup-actions">
                         <a href="${loc.detail_url}" class="btn btn-primary btn-xs" style="color: #ffffff !important;">Buka Detail</a>
@@ -1086,7 +1175,20 @@ function initMasterMap() {
             item.className = 'spot-sidebar-item';
             item.dataset.id = loc.id;
 
-            const statusBadge = loc.visit_status === 'Favorite' ? '⭐' : (loc.visit_status === 'Visited' ? '✅' : '📌');
+            const opStatus = loc.operational_status || 'active';
+            let statusMeta = '';
+            if (loc.is_editor_pick) {
+                statusMeta += `<span class="badge bg-amber-400 text-amber-950">✨ Editor</span>`;
+            }
+            if (opStatus === 'permanently_closed') {
+                statusMeta += `<span class="badge bg-red-600 text-white">Tutup Permanen</span>`;
+            } else if (opStatus === 'temporarily_closed') {
+                statusMeta += `<span class="badge bg-amber-500 text-white">Tutup Sementara</span>`;
+            } else if (loc.my_visit_status === 'visited') {
+                statusMeta += `<span class="badge badge-status-visited">✅ Visited</span>`;
+            } else if (loc.my_visit_status === 'wishlist') {
+                statusMeta += `<span class="badge badge-status-wishlist">📌 Wishlist</span>`;
+            }
             const distBadge = loc._distanceKm !== null && loc._distanceKm !== undefined
                 ? `<span class="text-[11px] font-bold text-blue-600 ml-auto">📍 ${formatDistance(loc._distanceKm)}</span>`
                 : '';
@@ -1095,7 +1197,7 @@ function initMasterMap() {
                 <div class="spot-item-title">${escapeHtml(loc.title)}</div>
                 <div class="spot-item-meta">
                     <span class="badge badge-category">${escapeHtml(loc.category_name)}</span>
-                    <span class="badge badge-status-${loc.visit_status.toLowerCase()}">${statusBadge} ${loc.visit_status}</span>
+                    ${statusMeta}
                     ${distBadge}
                 </div>
             `;
@@ -1146,6 +1248,7 @@ function initMasterMap() {
     // Event listeners
     if (categorySelect) categorySelect.addEventListener('change', () => loadMapData(true));
     if (statusSelect) statusSelect.addEventListener('change', () => loadMapData(true));
+    if (showClosedCheckbox) showClosedCheckbox.addEventListener('change', () => loadMapData(true));
 
     let debounceTimer;
     if (searchInput) {

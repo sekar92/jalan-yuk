@@ -155,6 +155,14 @@ class App
             (new LocationController())->toggleLike((int)$matches[1]);
             return;
         }
+        if (preg_match('~^/locations/(\d+)/status$~', $uri, $matches) && $method === 'POST') {
+            (new LocationController())->updateUserStatus((int)$matches[1]);
+            return;
+        }
+        if (preg_match('~^/locations/(\d+)/report-closed$~', $uri, $matches) && $method === 'POST') {
+            (new LocationController())->reportClosed((int)$matches[1]);
+            return;
+        }
         if (preg_match('~^/locations/(\d+)/review$~', $uri, $matches) && $method === 'POST') {
             (new LocationController())->storeReview((int)$matches[1]);
             return;

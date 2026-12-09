@@ -11,6 +11,7 @@ use App\Models\Location;
 use App\Models\LocationLike;
 use App\Models\LocationMedia;
 use App\Models\LocationReview;
+use App\Models\UserLocationStatus;
 
 class LocationController
 {
@@ -75,7 +76,7 @@ class LocationController
         $googleRating = (isset($_POST['google_rating']) && trim((string)$_POST['google_rating']) !== '') ? round((float)str_replace(',', '.', trim((string)$_POST['google_rating'])), 1) : null;
         $googleReviewsCount = (isset($_POST['google_reviews_count']) && trim((string)$_POST['google_reviews_count']) !== '') ? (int)$_POST['google_reviews_count'] : null;
         $thumbnailUrl = trim($_POST['thumbnail_url'] ?? '') ?: null;
-        $visitStatus = $_POST['visit_status'] ?? 'Wishlist';
+        $myInitialStatus = trim((string)($_POST['my_visit_status'] ?? ''));
         $description = trim($_POST['description'] ?? '');
         $personalNotes = trim($_POST['personal_notes'] ?? '');
 
@@ -132,9 +133,15 @@ class LocationController
             'google_rating' => $googleRating,
             'google_reviews_count' => $googleReviewsCount,
             'thumbnail_url' => $thumbnailUrl,
-            'visit_status' => in_array($visitStatus, ['Wishlist', 'Visited', 'Favorite']) ? $visitStatus : 'Wishlist',
             'approval_status' => $approvalStatus,
+            'operational_status' => 'active',
+            'is_editor_pick' => 0,
         ]);
+
+        // Save contributor's optional initial personal status into user_location_statuses
+        if (in_array($myInitialStatus, ['wishlist', 'visited'], true)) {
+            UserLocationStatus::upsert((int)Auth::id(), $locationId, $myInitialStatus, 0, 0);
+        }
 
         ActivityLog::record('LOCATION_CREATE', 'location', $locationId, "Menambahkan tempat baru: {$title} ({$approvalStatus})");
 
@@ -236,7 +243,6 @@ class LocationController
         $googleRating = (isset($_POST['google_rating']) && trim((string)$_POST['google_rating']) !== '') ? round((float)str_replace(',', '.', trim((string)$_POST['google_rating'])), 1) : ($location['google_rating'] ?? null);
         $googleReviewsCount = (isset($_POST['google_reviews_count']) && trim((string)$_POST['google_reviews_count']) !== '') ? (int)$_POST['google_reviews_count'] : ($location['google_reviews_count'] ?? null);
         $thumbnailUrl = isset($_POST['thumbnail_url']) && trim((string)$_POST['thumbnail_url']) !== '' ? trim((string)$_POST['thumbnail_url']) : ($location['thumbnail_url'] ?? null);
-        $visitStatus = $_POST['visit_status'] ?? 'Wishlist';
         $description = trim($_POST['description'] ?? '');
         $personalNotes = trim($_POST['personal_notes'] ?? '');
 
@@ -282,13 +288,16 @@ class LocationController
             'google_rating' => $googleRating,
             'google_reviews_count' => $googleReviewsCount,
             'thumbnail_url' => $thumbnailUrl,
-            'visit_status' => in_array($visitStatus, ['Wishlist', 'Visited', 'Favorite']) ? $visitStatus : 'Wishlist',
         ];
 
         if (Auth::isAdmin() || Auth::isModerator()) {
             if (!empty($_POST['approval_status'])) {
                 $dataToUpdate['approval_status'] = $_POST['approval_status'];
             }
+            if (!empty($_POST['operational_status']) && array_key_exists($_POST['operational_status'], Location::OPERATIONAL_STATUSES)) {
+                $dataToUpdate['operational_status'] = $_POST['operational_status'];
+            }
+            $dataToUpdate['is_editor_pick'] = !empty($_POST['is_editor_pick']) ? 1 : 0;
             if (array_key_exists('header_image_url', $_POST)) {
                 $chosenHeader = trim((string)$_POST['header_image_url']);
                 $dataToUpdate['header_image_url'] = $chosenHeader !== '' ? $chosenHeader : null;
@@ -445,6 +454,85 @@ class LocationController
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['success' => true, 'liked' => $result['liked'], 'count' => $result['count']]);
             exit;
+        }
+
+        header('Location: /locations/' . $id);
+        exit;
+    }
+
+    public function updateUserStatus(int $id): void
+    {
+        $isAjax = (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest')
+            || str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
+
+        if (!Auth::check()) {
+            $redirectTarget = '/locations/' . $id;
+            $loginUrl = '/login?redirect=' . urlencode($redirectTarget);
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=utf-8');
+                http_response_code(401);
+                echo json_encode(['success' => false, 'error' => 'Silakan masuk terlebih dahulu.', 'login_url' => $loginUrl]);
+                exit;
+            }
+            Auth::redirectToLogin($redirectTarget, 'Silakan masuk untuk menandai status kunjungan atau rekomendasi tempat.');
+        }
+
+        $location = Location::findWithDetails($id);
+        if (!$location || ($location['approval_status'] !== 'Published' && !Auth::canManageLocation($location))) {
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=utf-8');
+                http_response_code(404);
+                echo json_encode(['success' => false, 'error' => 'Lokasi tidak ditemukan.']);
+                exit;
+            }
+            http_response_code(404);
+            return;
+        }
+
+        $action = trim((string)($_POST['status_action'] ?? ''));
+        if (!in_array($action, ['wishlist', 'visited', 'favorite', 'recommend'], true)) {
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=utf-8');
+                http_response_code(400);
+                echo json_encode(['success' => false, 'error' => 'Aksi status tidak valid.']);
+                exit;
+            }
+            Auth::setFlash('danger', 'Aksi status tidak valid.');
+            header('Location: /locations/' . $id);
+            exit;
+        }
+
+        $res = UserLocationStatus::applyAction((int)Auth::id(), $id, $action);
+
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array_merge(['success' => true], $res));
+            exit;
+        }
+
+        Auth::setFlash('success', 'Status pribadi Anda pada tempat ini berhasil diperbarui.');
+        header('Location: /locations/' . $id);
+        exit;
+    }
+
+    public function reportClosed(int $id): void
+    {
+        if (!Auth::check()) {
+            Auth::redirectToLogin('/locations/' . $id, 'Silakan masuk terlebih dahulu untuk melaporkan status tempat.');
+        }
+
+        $location = Location::findWithDetails($id);
+        if (!$location || $location['approval_status'] !== 'Published') {
+            http_response_code(404);
+            return;
+        }
+
+        if (($location['operational_status'] ?? 'active') === 'active') {
+            Location::updateOperationalStatus($id, 'needs_verification');
+            ActivityLog::record('LOCATION_REPORT_CLOSED', 'location', $id, "Melaporkan tempat '{$location['title']}' mungkin tutup (needs_verification)");
+            Auth::setFlash('info', 'Terima kasih! Laporan Anda telah dikirim ke Moderator untuk ditinjau.');
+        } else {
+            Auth::setFlash('info', 'Status tempat ini sudah dalam peninjauan atau ditandai tutup.');
         }
 
         header('Location: /locations/' . $id);

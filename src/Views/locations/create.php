@@ -77,11 +77,11 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                     </div>
 
                     <div>
-                        <label for="visit_status" class="form-label required">Status Kunjungan</label>
-                        <select name="visit_status" id="visit_status" class="form-select" required>
-                            <option value="Wishlist">📌 Ingin Dikunjungi (Wishlist)</option>
-                            <option value="Visited">✅ Pernah Dikunjungi (Visited)</option>
-                            <option value="Favorite">⭐ Rekomendasi Pilihan (Favorite)</option>
+                        <label for="my_visit_status" class="form-label">Tandai di Daftar Saya Sebagai (Opsional)</label>
+                        <select name="my_visit_status" id="my_visit_status" class="form-select">
+                            <option value="wishlist" selected>📌 Ingin Dikunjungi (Wishlist)</option>
+                            <option value="visited">✅ Sudah Pernah Dikunjungi (Visited)</option>
+                            <option value="">-- Jangan tandai dulu --</option>
                         </select>
                     </div>
                 </div>

@@ -39,7 +39,8 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                         <div class="flex-1 space-y-2">
                             <div class="flex flex-wrap items-center gap-2 text-xs">
                                 <span class="badge badge-category"><?= htmlspecialchars($loc['category_name']) ?></span>
-                                <span class="badge badge-status-<?= strtolower($loc['visit_status']) ?>"><?= htmlspecialchars($loc['visit_status']) ?></span>
+                                <?php $pendingOp = $loc['operational_status'] ?? 'active'; ?>
+                                <span class="badge <?= $pendingOp === 'active' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' ?>"><?= htmlspecialchars(\App\Models\Location::OPERATIONAL_STATUSES[$pendingOp] ?? $pendingOp) ?></span>
                                 <span class="text-slate-500">Diajukan oleh: <strong class="text-slate-700"><?= htmlspecialchars($loc['author_name']) ?></strong></span>
                                 <span class="text-slate-400">&bull; <?= date('d M Y, H:i', strtotime($loc['created_at'])) ?></span>
                             </div>
@@ -100,7 +101,7 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
         </h2>
 
         <!-- Filter Bar -->
-        <form action="/moderator/queue" method="GET" class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+        <form action="/moderator/queue" method="GET" class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
             <div>
                 <label for="queue-filter-status" class="form-label">Status Kurasi</label>
                 <select name="status" id="queue-filter-status" class="form-select text-xs py-2">
@@ -108,6 +109,15 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                     <option value="Pending" <?= ($statusFilter ?? '') === 'Pending' ? 'selected' : '' ?>>Pending</option>
                     <option value="Published" <?= ($statusFilter ?? '') === 'Published' ? 'selected' : '' ?>>Published</option>
                     <option value="Rejected" <?= ($statusFilter ?? '') === 'Rejected' ? 'selected' : '' ?>>Rejected</option>
+                </select>
+            </div>
+            <div>
+                <label for="queue-filter-op" class="form-label">Status Operasional</label>
+                <select name="op_status" id="queue-filter-op" class="form-select text-xs py-2">
+                    <option value="">Semua Operasional</option>
+                    <?php foreach (\App\Models\Location::OPERATIONAL_STATUSES as $opKey => $opLabel): ?>
+                        <option value="<?= htmlspecialchars($opKey) ?>" <?= ($opFilter ?? '') === $opKey ? 'selected' : '' ?>><?= htmlspecialchars($opLabel) ?></option>
+                    <?php endforeach; ?>
                 </select>
             </div>
             <div>

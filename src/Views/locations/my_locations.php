@@ -52,9 +52,17 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                                     <span class="badge badge-category"><?= htmlspecialchars($loc['category_name']) ?></span>
                                 </td>
                                 <td class="px-5 py-4">
-                                    <span class="badge badge-status-<?= strtolower($loc['visit_status']) ?>">
-                                        <?= htmlspecialchars($loc['visit_status']) ?>
-                                    </span>
+                                    <?php $myVisit = $loc['my_visit_status'] ?? null; ?>
+                                    <?php if ($myVisit === 'visited'): ?>
+                                        <span class="badge badge-status-visited">✅ Visited</span>
+                                    <?php elseif ($myVisit === 'wishlist'): ?>
+                                        <span class="badge badge-status-wishlist">📌 Wishlist</span>
+                                    <?php else: ?>
+                                        <span class="text-xs text-slate-400">-</span>
+                                    <?php endif; ?>
+                                    <?php if (!empty($loc['my_is_favorite'])): ?>
+                                        <span class="badge badge-status-favorite ml-1">⭐ Favorit</span>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="px-5 py-4">
                                     <span class="badge badge-approval-<?= strtolower($loc['approval_status']) ?>">

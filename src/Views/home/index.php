@@ -5,8 +5,29 @@ require_once dirname(__DIR__) . '/layouts/header.php';
 require_once dirname(__DIR__) . '/layouts/navbar.php';
 
 $activeCategory = isset($_GET['category']) ? (int)$_GET['category'] : 0;
-$activeStatus = $_GET['status'] ?? '';
+$activeOpStatus = $_GET['op_status'] ?? '';
+$activeMyStatus = \App\Helpers\Auth::check() ? ($_GET['my_status'] ?? '') : '';
+$activeEditorPick = !empty($_GET['editor_pick']);
+$activeShowClosed = !empty($_GET['show_closed']);
+$activeSort = $_GET['sort'] ?? 'default';
 $searchQuery = $_GET['q'] ?? '';
+
+$buildHomeUrl = static function (array $overrides = []) use ($activeCategory, $activeOpStatus, $activeMyStatus, $activeEditorPick, $activeShowClosed, $activeSort, $searchQuery): string {
+    $params = [
+        'category' => $activeCategory ?: null,
+        'op_status' => $activeOpStatus ?: null,
+        'my_status' => $activeMyStatus ?: null,
+        'editor_pick' => $activeEditorPick ? '1' : null,
+        'show_closed' => $activeShowClosed ? '1' : null,
+        'sort' => ($activeSort && $activeSort !== 'default') ? $activeSort : null,
+        'q' => $searchQuery !== '' ? $searchQuery : null,
+    ];
+    foreach ($overrides as $k => $v) {
+        $params[$k] = $v ?: null;
+    }
+    $clean = array_filter($params, static fn($v) => $v !== null && $v !== '');
+    return '/' . (!empty($clean) ? '?' . http_build_query($clean) : '');
+};
 ?>
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
@@ -33,8 +54,17 @@ $searchQuery = $_GET['q'] ?? '';
                     <?php if ($activeCategory): ?>
                         <input type="hidden" name="category" value="<?= $activeCategory ?>">
                     <?php endif; ?>
-                    <?php if ($activeStatus): ?>
-                        <input type="hidden" name="status" value="<?= htmlspecialchars($activeStatus) ?>">
+                    <?php if ($activeOpStatus): ?>
+                        <input type="hidden" name="op_status" value="<?= htmlspecialchars($activeOpStatus) ?>">
+                    <?php endif; ?>
+                    <?php if ($activeMyStatus): ?>
+                        <input type="hidden" name="my_status" value="<?= htmlspecialchars($activeMyStatus) ?>">
+                    <?php endif; ?>
+                    <?php if ($activeEditorPick): ?>
+                        <input type="hidden" name="editor_pick" value="1">
+                    <?php endif; ?>
+                    <?php if ($activeShowClosed): ?>
+                        <input type="hidden" name="show_closed" value="1">
                     <?php endif; ?>
 
                     <div class="flex items-center gap-1.5 bg-white rounded-full p-1.5 sm:p-2 shadow-2xl border border-white/20 w-full">
@@ -129,46 +159,78 @@ $searchQuery = $_GET['q'] ?? '';
     <section class="space-y-4 mb-8">
         <!-- Horizontal Scrollable Category Chips -->
         <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-            <a href="/<?= !empty($activeStatus) ? '?status=' . urlencode($activeStatus) : '' ?>" 
+            <a href="<?= htmlspecialchars($buildHomeUrl(['category' => null])) ?>" 
                class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-150 <?= empty($activeCategory) ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 hover:text-slate-900' ?>">
                 Semua Kategori
             </a>
             <?php foreach ($categories as $cat): ?>
-                <a href="/?category=<?= $cat['id'] ?><?= !empty($activeStatus) ? '&status=' . urlencode($activeStatus) : '' ?><?= !empty($searchQuery) ? '&q=' . urlencode($searchQuery) : '' ?>" 
+                <a href="<?= htmlspecialchars($buildHomeUrl(['category' => (int)$cat['id']])) ?>" 
                    class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-150 <?= $activeCategory === (int)$cat['id'] ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 hover:text-slate-900' ?>">
                     <?= htmlspecialchars($cat['name']) ?>
                 </a>
             <?php endforeach; ?>
         </div>
 
-        <!-- Status Filter & Map Toggle Row -->
-        <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider mr-1">Status:</span>
-                <a href="/?<?= $activeCategory ? 'category=' . $activeCategory . '&' : '' ?><?= !empty($searchQuery) ? 'q=' . urlencode($searchQuery) . '&' : '' ?>" 
-                   class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors duration-150 <?= empty($activeStatus) ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' ?>">
-                   Semua
-                </a>
-                <a href="/?status=Wishlist<?= $activeCategory ? '&category=' . $activeCategory : '' ?><?= !empty($searchQuery) ? '&q=' . urlencode($searchQuery) : '' ?>" 
-                   class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors duration-150 <?= $activeStatus === 'Wishlist' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' ?>">
-                   📌 Wishlist
-                </a>
-                <a href="/?status=Visited<?= $activeCategory ? '&category=' . $activeCategory : '' ?><?= !empty($searchQuery) ? '&q=' . urlencode($searchQuery) : '' ?>" 
-                   class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors duration-150 <?= $activeStatus === 'Visited' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' ?>">
-                   ✅ Visited
-                </a>
-                <a href="/?status=Favorite<?= $activeCategory ? '&category=' . $activeCategory : '' ?><?= !empty($searchQuery) ? '&q=' . urlencode($searchQuery) : '' ?>" 
-                   class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors duration-150 <?= $activeStatus === 'Favorite' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' ?>">
-                   ⭐ Rekomendasi
-                </a>
+        <!-- Combination Filter Bar (Kurasi, Operasional, Status Personal & Peta) -->
+        <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-1">Kurasi:</span>
+                    <a href="<?= htmlspecialchars($buildHomeUrl(['editor_pick' => null, 'sort' => null])) ?>"
+                       class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors <?= !$activeEditorPick && $activeSort === 'default' ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' ?>">
+                        Semua
+                    </a>
+                    <a href="<?= htmlspecialchars($buildHomeUrl(['editor_pick' => $activeEditorPick ? null : '1'])) ?>"
+                       class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors <?= $activeEditorPick ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' ?>">
+                        ✨ Pilihan Editor
+                    </a>
+                    <a href="<?= htmlspecialchars($buildHomeUrl(['sort' => $activeSort === 'recommended' ? null : 'recommended'])) ?>"
+                       class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors <?= $activeSort === 'recommended' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' ?>">
+                        👍 Paling Direkomendasikan
+                    </a>
+                    <a href="<?= htmlspecialchars($buildHomeUrl(['op_status' => $activeOpStatus === 'active' ? null : 'active'])) ?>"
+                       class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors <?= $activeOpStatus === 'active' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' ?>">
+                        ● Sedang Buka
+                    </a>
+                    <a href="<?= htmlspecialchars($buildHomeUrl(['show_closed' => $activeShowClosed ? null : '1'])) ?>"
+                       class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors <?= $activeShowClosed ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' ?>">
+                        <?= $activeShowClosed ? '✓ Termasuk Tutup Permanen' : 'Tampilkan Tutup Permanen' ?>
+                    </a>
+                </div>
+
+                <div>
+                    <a href="/map" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors duration-150">
+                        <svg class="w-4 h-4 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
+                        <span>Buka Peta Penuh</span>
+                    </a>
+                </div>
             </div>
 
-            <div>
-                <a href="/map" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors duration-150">
-                    <svg class="w-4 h-4 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
-                    <span>Buka Peta Penuh</span>
-                </a>
-            </div>
+            <?php if (\App\Helpers\Auth::check()): ?>
+                <div class="pt-2.5 border-t border-slate-100 flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-1">Daftar Saya:</span>
+                    <a href="<?= htmlspecialchars($buildHomeUrl(['my_status' => null])) ?>"
+                       class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors <?= empty($activeMyStatus) ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' ?>">
+                        Semua
+                    </a>
+                    <a href="<?= htmlspecialchars($buildHomeUrl(['my_status' => 'wishlist'])) ?>"
+                       class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors <?= $activeMyStatus === 'wishlist' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' ?>">
+                        📌 Wishlist Saya
+                    </a>
+                    <a href="<?= htmlspecialchars($buildHomeUrl(['my_status' => 'visited'])) ?>"
+                       class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors <?= $activeMyStatus === 'visited' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' ?>">
+                        ✅ Sudah Dikunjungi
+                    </a>
+                    <a href="<?= htmlspecialchars($buildHomeUrl(['my_status' => 'favorite'])) ?>"
+                       class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors <?= $activeMyStatus === 'favorite' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' ?>">
+                        ⭐ Favorit Saya
+                    </a>
+                    <a href="<?= htmlspecialchars($buildHomeUrl(['my_status' => 'recommended'])) ?>"
+                       class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors <?= $activeMyStatus === 'recommended' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' ?>">
+                        👍 Direkomendasikan
+                    </a>
+                </div>
+            <?php endif; ?>
         </div>
     </section>
 

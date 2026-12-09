@@ -108,15 +108,19 @@ class ApiController
         header('Pragma: no-cache');
 
         $categoryId = isset($_GET['category']) && is_numeric($_GET['category']) ? (int)$_GET['category'] : null;
-        $visitStatus = isset($_GET['status']) && in_array($_GET['status'], ['Wishlist', 'Visited', 'Favorite']) ? $_GET['status'] : null;
+        $myStatus = Auth::check() && isset($_GET['my_status']) && in_array($_GET['my_status'], ['wishlist', 'visited', 'favorite', 'recommended'], true) ? $_GET['my_status'] : null;
+        $showClosed = !empty($_GET['show_closed']);
         $search = isset($_GET['q']) ? trim($_GET['q']) : null;
 
         $filters = [];
         if ($categoryId) {
             $filters['category_id'] = $categoryId;
         }
-        if ($visitStatus) {
-            $filters['visit_status'] = $visitStatus;
+        if ($myStatus) {
+            $filters['my_status'] = $myStatus;
+        }
+        if ($showClosed) {
+            $filters['show_closed'] = 1;
         }
         if (!empty($search)) {
             $filters['search'] = $search;
@@ -134,7 +138,12 @@ class ApiController
                     'longitude' => (float)$loc['longitude'],
                     'category_name' => $loc['category_name'],
                     'category_slug' => $loc['category_slug'],
-                    'visit_status' => $loc['visit_status'],
+                    'operational_status' => $loc['operational_status'] ?? 'active',
+                    'is_editor_pick' => (int)($loc['is_editor_pick'] ?? 0),
+                    'recommendation_count' => (int)($loc['recommendation_count'] ?? 0),
+                    'my_visit_status' => $loc['my_visit_status'] ?? null,
+                    'my_is_favorite' => (int)($loc['my_is_favorite'] ?? 0),
+                    'my_is_recommended' => (int)($loc['my_is_recommended'] ?? 0),
                     'personal_notes' => $loc['personal_notes'],
                     'maps_url' => $loc['maps_url'],
                     'avg_rating' => (float)($loc['avg_rating'] ?? 0),

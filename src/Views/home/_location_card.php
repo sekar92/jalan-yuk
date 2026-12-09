@@ -1,4 +1,14 @@
-<article class="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col">
+<?php
+$opStatus = $loc['operational_status'] ?? 'active';
+$isPermClosed = $opStatus === 'permanently_closed';
+$isTempClosed = $opStatus === 'temporarily_closed';
+$isNeedsVerif = $opStatus === 'needs_verification';
+$isEditorPick = !empty($loc['is_editor_pick']);
+$recCount = (int)($loc['recommendation_count'] ?? 0);
+$myVisit = $loc['my_visit_status'] ?? null;
+$myFav = !empty($loc['my_is_favorite']);
+?>
+<article class="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col <?= $isPermClosed ? 'opacity-70 grayscale-[35%]' : '' ?>">
     <!-- Card Media Header -->
     <?php $thumbSrc = \App\Models\Location::resolveThumbnailSrc($loc); ?>
     <div class="relative h-48 w-full bg-slate-100 overflow-hidden">
@@ -13,13 +23,35 @@
             </div>
         <?php endif; ?>
 
-        <!-- Badges Overlay -->
-        <div class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+        <!-- Global Badges Overlay -->
+        <div class="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none">
             <span class="badge badge-category shadow-sm"><?= htmlspecialchars($loc['category_name']) ?></span>
-            <span class="badge badge-status-<?= strtolower($loc['visit_status']) ?> shadow-sm">
-                <?= $loc['visit_status'] === 'Favorite' ? '⭐ Favorite' : ($loc['visit_status'] === 'Visited' ? '✅ Visited' : '📌 Wishlist') ?>
-            </span>
+            <div class="flex flex-wrap items-center gap-1">
+                <?php if ($isEditorPick): ?>
+                    <span class="badge bg-amber-400 text-amber-950 shadow-sm">✨ Pilihan Editor</span>
+                <?php endif; ?>
+                <?php if ($isPermClosed): ?>
+                    <span class="badge bg-red-600 text-white shadow-sm">Tutup Permanen</span>
+                <?php elseif ($isTempClosed): ?>
+                    <span class="badge bg-amber-500 text-white shadow-sm">Tutup Sementara</span>
+                <?php elseif ($isNeedsVerif): ?>
+                    <span class="badge bg-orange-500 text-white shadow-sm">Verifikasi Tutup</span>
+                <?php endif; ?>
+            </div>
         </div>
+
+        <?php if ($myVisit || $myFav): ?>
+            <div class="absolute bottom-3 left-3 flex items-center gap-1 pointer-events-none">
+                <?php if ($myVisit === 'visited'): ?>
+                    <span class="px-2 py-0.5 rounded-md bg-emerald-600/90 text-white text-[10px] font-bold shadow">✅ Dikunjungi</span>
+                <?php elseif ($myVisit === 'wishlist'): ?>
+                    <span class="px-2 py-0.5 rounded-md bg-indigo-600/90 text-white text-[10px] font-bold shadow">📌 Wishlist</span>
+                <?php endif; ?>
+                <?php if ($myFav): ?>
+                    <span class="px-2 py-0.5 rounded-md bg-amber-500/90 text-white text-[10px] font-bold shadow">⭐ Favorit</span>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
 
         <?php if ($loc['media_count'] > 0): ?>
             <span class="absolute bottom-3 right-3 bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-semibold px-2 py-1 rounded-md flex items-center gap-1 shadow">
@@ -52,9 +84,12 @@
         <!-- Card Footer -->
         <div class="pt-3 border-t border-slate-100 space-y-2.5">
             <div class="flex items-center justify-between text-xs font-bold">
-                <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-2.5 flex-wrap">
                     <span class="text-amber-600">⭐ <?= number_format((float)($loc['avg_rating'] ?? 0), 1) ?></span>
                     <span class="text-rose-600">❤️ <?= (int)($loc['like_count'] ?? 0) ?></span>
+                    <?php if ($recCount > 0): ?>
+                        <span class="text-blue-600" title="Direkomendasikan oleh <?= $recCount ?> pengguna">👍 <?= $recCount ?></span>
+                    <?php endif; ?>
                     <?php if (!empty($loc['google_rating'])): ?>
                         <span class="text-[11px] font-semibold text-slate-500">G-Maps <?= number_format((float)$loc['google_rating'], 1) ?></span>
                     <?php endif; ?>

@@ -66,36 +66,44 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                     <input type="text" name="title" id="title" class="form-control" value="<?= htmlspecialchars($location['title']) ?>" required>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label for="category_id" class="form-label required">Kategori</label>
-                        <select name="category_id" id="category_id" class="form-select" required>
-                            <?php foreach ($categories as $cat): ?>
-                                <option value="<?= $cat['id'] ?>" <?= (int)$cat['id'] === (int)$location['category_id'] ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($cat['name']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="visit_status" class="form-label required">Status Kunjungan</label>
-                        <select name="visit_status" id="visit_status" class="form-select" required>
-                            <option value="Wishlist" <?= $location['visit_status'] === 'Wishlist' ? 'selected' : '' ?>>📌 Ingin Dikunjungi (Wishlist)</option>
-                            <option value="Visited" <?= $location['visit_status'] === 'Visited' ? 'selected' : '' ?>>✅ Pernah Dikunjungi (Visited)</option>
-                            <option value="Favorite" <?= $location['visit_status'] === 'Favorite' ? 'selected' : '' ?>>⭐ Rekomendasi Pilihan (Favorite)</option>
-                        </select>
-                    </div>
+                <div>
+                    <label for="category_id" class="form-label required">Kategori</label>
+                    <select name="category_id" id="category_id" class="form-select" required>
+                        <?php foreach ($categories as $cat): ?>
+                            <option value="<?= $cat['id'] ?>" <?= (int)$cat['id'] === (int)$location['category_id'] ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($cat['name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
 
                 <?php if (Auth::isModerator() || Auth::isAdmin()): ?>
-                    <div>
-                        <label for="approval_status" class="form-label">Status Kurasi (Moderator/Admin)</label>
-                        <select name="approval_status" id="approval_status" class="form-select">
-                            <option value="Pending" <?= $location['approval_status'] === 'Pending' ? 'selected' : '' ?>>Menunggu Kurasi (Pending)</option>
-                            <option value="Published" <?= $location['approval_status'] === 'Published' ? 'selected' : '' ?>>Disetujui (Published)</option>
-                            <option value="Rejected" <?= $location['approval_status'] === 'Rejected' ? 'selected' : '' ?>>Ditolak (Rejected)</option>
-                        </select>
+                    <?php $curOp = $location['operational_status'] ?? 'active'; ?>
+                    <div class="p-4 rounded-xl bg-blue-50/60 border border-blue-200/80 space-y-3">
+                        <div class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Kurasi &amp; Operasional (Moderator/Admin)</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="approval_status" class="form-label">Status Kurasi</label>
+                                <select name="approval_status" id="approval_status" class="form-select">
+                                    <option value="Pending" <?= $location['approval_status'] === 'Pending' ? 'selected' : '' ?>>Menunggu Kurasi (Pending)</option>
+                                    <option value="Published" <?= $location['approval_status'] === 'Published' ? 'selected' : '' ?>>Disetujui (Published)</option>
+                                    <option value="Rejected" <?= $location['approval_status'] === 'Rejected' ? 'selected' : '' ?>>Ditolak (Rejected)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="operational_status" class="form-label">Status Operasional Tempat</label>
+                                <select name="operational_status" id="operational_status" class="form-select">
+                                    <option value="active" <?= $curOp === 'active' ? 'selected' : '' ?>>● Aktif / Buka</option>
+                                    <option value="temporarily_closed" <?= $curOp === 'temporarily_closed' ? 'selected' : '' ?>>⚠ Tutup Sementara</option>
+                                    <option value="permanently_closed" <?= $curOp === 'permanently_closed' ? 'selected' : '' ?>>✕ Tutup Permanen</option>
+                                    <option value="needs_verification" <?= $curOp === 'needs_verification' ? 'selected' : '' ?>>⏳ Perlu Verifikasi Tutup</option>
+                                </select>
+                            </div>
+                        </div>
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer pt-1">
+                            <input type="checkbox" name="is_editor_pick" value="1" class="w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" <?= !empty($location['is_editor_pick']) ? 'checked' : '' ?>>
+                            <span>✨ Tandai sebagai <strong>Pilihan Editor</strong></span>
+                        </label>
                     </div>
                 <?php endif; ?>
 

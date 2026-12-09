@@ -45,13 +45,35 @@ CREATE TABLE IF NOT EXISTS `locations` (
     `google_reviews_count` INT NULL,
     `thumbnail_url` VARCHAR(500) NULL,
     `header_image_url` VARCHAR(500) NULL,
-    `visit_status` ENUM('Wishlist', 'Visited', 'Favorite') DEFAULT 'Wishlist',
     `approval_status` ENUM('Pending', 'Published', 'Rejected') DEFAULT 'Pending',
+    `operational_status` ENUM('active', 'temporarily_closed', 'permanently_closed', 'needs_verification') NOT NULL DEFAULT 'active',
+    `is_editor_pick` TINYINT(1) NOT NULL DEFAULT 0,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
     FOREIGN KEY (`category_id`) REFERENCES `categories`(`id`) ON DELETE RESTRICT,
+    INDEX `idx_operational_status` (`operational_status`),
+    INDEX `idx_approval_operational` (`approval_status`, `operational_status`),
     FULLTEXT KEY `ft_location_search` (`title`, `description`, `personal_notes`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 3b. Tabel user_location_statuses (Status Personal & Rekomendasi per User)
+CREATE TABLE IF NOT EXISTS `user_location_statuses` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `user_id` INT NOT NULL,
+    `location_id` INT NOT NULL,
+    `visit_status` ENUM('wishlist', 'visited') NULL DEFAULT NULL,
+    `is_favorite` TINYINT(1) NOT NULL DEFAULT 0,
+    `is_recommended` TINYINT(1) NOT NULL DEFAULT 0,
+    `visited_at` DATE NULL DEFAULT NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY `uq_user_location` (`user_id`, `location_id`),
+    INDEX `idx_location_recommended` (`location_id`, `is_recommended`),
+    INDEX `idx_user_visit_status` (`user_id`, `visit_status`),
+    INDEX `idx_user_favorite` (`user_id`, `is_favorite`),
+    CONSTRAINT `fk_uls_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_uls_location` FOREIGN KEY (`location_id`) REFERENCES `locations`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 4. Tabel location_media

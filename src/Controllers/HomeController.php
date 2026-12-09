@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Helpers\Auth;
 use App\Models\Category;
 use App\Models\FeaturedBanner;
 use App\Models\Location;
@@ -11,15 +12,28 @@ class HomeController
     public function index(): void
     {
         $categoryId = isset($_GET['category']) && is_numeric($_GET['category']) ? (int)$_GET['category'] : null;
-        $visitStatus = isset($_GET['status']) && in_array($_GET['status'], ['Wishlist', 'Visited', 'Favorite']) ? $_GET['status'] : null;
+        $opStatus = isset($_GET['op_status']) && array_key_exists($_GET['op_status'], Location::OPERATIONAL_STATUSES) ? $_GET['op_status'] : null;
+        $myStatus = Auth::check() && isset($_GET['my_status']) && in_array($_GET['my_status'], ['wishlist', 'visited', 'favorite', 'recommended'], true) ? $_GET['my_status'] : null;
+        $editorPick = !empty($_GET['editor_pick']);
+        $showClosed = !empty($_GET['show_closed']);
+        $sort = isset($_GET['sort']) && in_array($_GET['sort'], ['default', 'recommended', 'latest'], true) ? $_GET['sort'] : 'default';
         $search = isset($_GET['q']) ? trim($_GET['q']) : null;
 
-        $filters = [];
+        $filters = ['sort' => $sort];
         if ($categoryId) {
             $filters['category_id'] = $categoryId;
         }
-        if ($visitStatus) {
-            $filters['visit_status'] = $visitStatus;
+        if ($opStatus) {
+            $filters['operational_status'] = $opStatus;
+        }
+        if ($myStatus) {
+            $filters['my_status'] = $myStatus;
+        }
+        if ($editorPick) {
+            $filters['editor_pick'] = 1;
+        }
+        if ($showClosed) {
+            $filters['show_closed'] = 1;
         }
         if (!empty($search)) {
             $filters['search'] = $search;

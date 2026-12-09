@@ -164,8 +164,9 @@ class Database
                     maps_url VARCHAR(500) NOT NULL,
                     latitude REAL,
                     longitude REAL,
-                    visit_status VARCHAR(20) DEFAULT 'Wishlist' CHECK(visit_status IN ('Wishlist', 'Visited', 'Favorite')),
                     approval_status VARCHAR(20) DEFAULT 'Pending' CHECK(approval_status IN ('Pending', 'Published', 'Rejected')),
+                    operational_status VARCHAR(30) NOT NULL DEFAULT 'active' CHECK(operational_status IN ('active', 'temporarily_closed', 'permanently_closed', 'needs_verification')),
+                    is_editor_pick INTEGER NOT NULL DEFAULT 0,
                     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -198,13 +199,13 @@ class Database
                 (4, 'Tempat Nongkrong & Kafe', 'tempat-nongkrong-kafe', 'Coffee shop dengan suasana nyaman untuk WFC atau santai'),
                 (5, 'Wisata Alam', 'wisata-alam', 'Pemandangan alam terbuka, pantai, perbukitan, dan taman kota');
 
-                INSERT INTO locations (id, user_id, category_id, title, description, personal_notes, maps_url, latitude, longitude, visit_status, approval_status) VALUES
-                (1, 1, 1, 'Gultik Blok M Pak Agus Gasendra', 'Gulai Tikungan legendaris di kawasan Blok M. Kuah santan gurih dengan daging empuk dan taburan bawang goreng.', 'Datang sebelum jam 8 malam biar dagingnya masih lengkap. Minta kuah dipisah kalau dibungkus!', 'https://maps.google.com/?q=-6.244199,106.797967', -6.244199, 106.797967, 'Favorite', 'Published'),
-                (2, 2, 4, 'Kopi Toko Djawa Braga', 'Kafe bernuansa vintage di Jalan Braga Bandung dengan sajian Kopi Awan andalan dan pastry hangat.', 'Spot duduk di lantai 2 dekat jendela paling enak buat foto street photography Braga.', 'https://maps.google.com/?q=-6.917464,107.609810', -6.917464, 107.609810, 'Visited', 'Published'),
-                (3, 3, 2, 'Tebing Breksi Sleman', 'Taman wisata tebing kapur dengan ukiran artistik dan pemandangan sunset kota Yogyakarta dari ketinggian.', 'Sewa payung atau pakai topi kalau siang hari. Waktu terbaik datang jam 16:30 menjelang terbenam matahari.', 'https://maps.google.com/?q=-7.781682,110.504620', -7.781682, 110.504620, 'Wishlist', 'Published'),
-                (4, 1, 3, 'Bengkel Spesialis Vespa Matic Scooterland', 'Bengkel servis rutin, tune up CVT, dan spare parts vespa matic dengan mekanik berpengalaman.', 'Bisa booking dulu lewat WA biar tidak antre lama di weekend.', 'https://maps.google.com/?q=-6.265531,106.822604', -6.265531, 106.822604, 'Visited', 'Published'),
-                (5, 3, 5, 'Pantai Melasti Ungasan', 'Pantai berpasir putih bersih di balik tebing kapur megah di kawasan Bali Selatan.', 'Akses jalan aspal sudah sangat mulus. Ada spot sunset point di tebing atas.', 'https://maps.google.com/?q=-8.847522,115.158580', -8.847522, 115.158580, 'Favorite', 'Published'),
-                (6, 3, 1, 'Bakmi GM Melawai', 'Bakmi legendaris dengan pangsit goreng renyah dan saus asam manis khas.', 'Pesan Bakmi Spesial GM dan Pangsit Goreng 1 porsi isi 10.', 'https://maps.google.com/?q=-6.243500,106.798100', -6.243500, 106.798100, 'Wishlist', 'Pending');
+                INSERT INTO locations (id, user_id, category_id, title, description, personal_notes, maps_url, latitude, longitude, approval_status, operational_status, is_editor_pick) VALUES
+                (1, 1, 1, 'Gultik Blok M Pak Agus Gasendra', 'Gulai Tikungan legendaris di kawasan Blok M. Kuah santan gurih dengan daging empuk dan taburan bawang goreng.', 'Datang sebelum jam 8 malam biar dagingnya masih lengkap. Minta kuah dipisah kalau dibungkus!', 'https://maps.google.com/?q=-6.244199,106.797967', -6.244199, 106.797967, 'Published', 'active', 1),
+                (2, 2, 4, 'Kopi Toko Djawa Braga', 'Kafe bernuansa vintage di Jalan Braga Bandung dengan sajian Kopi Awan andalan dan pastry hangat.', 'Spot duduk di lantai 2 dekat jendela paling enak buat foto street photography Braga.', 'https://maps.google.com/?q=-6.917464,107.609810', -6.917464, 107.609810, 'Published', 'active', 0),
+                (3, 3, 2, 'Tebing Breksi Sleman', 'Taman wisata tebing kapur dengan ukiran artistik dan pemandangan sunset kota Yogyakarta dari ketinggian.', 'Sewa payung atau pakai topi kalau siang hari. Waktu terbaik datang jam 16:30 menjelang terbenam matahari.', 'https://maps.google.com/?q=-7.781682,110.504620', -7.781682, 110.504620, 'Published', 'active', 0),
+                (4, 1, 3, 'Bengkel Spesialis Vespa Matic Scooterland', 'Bengkel servis rutin, tune up CVT, dan spare parts vespa matic dengan mekanik berpengalaman.', 'Bisa booking dulu lewat WA biar tidak antre lama di weekend.', 'https://maps.google.com/?q=-6.265531,106.822604', -6.265531, 106.822604, 'Published', 'active', 0),
+                (5, 3, 5, 'Pantai Melasti Ungasan', 'Pantai berpasir putih bersih di balik tebing kapur megah di kawasan Bali Selatan.', 'Akses jalan aspal sudah sangat mulus. Ada spot sunset point di tebing atas.', 'https://maps.google.com/?q=-8.847522,115.158580', -8.847522, 115.158580, 'Published', 'active', 1),
+                (6, 3, 1, 'Bakmi GM Melawai', 'Bakmi legendaris dengan pangsit goreng renyah dan saus asam manis khas.', 'Pesan Bakmi Spesial GM dan Pangsit Goreng 1 porsi isi 10.', 'https://maps.google.com/?q=-6.243500,106.798100', -6.243500, 106.798100, 'Pending', 'active', 0);
 
                 INSERT INTO location_media (id, location_id, media_type, media_url) VALUES
                 (1, 1, 'YouTube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
@@ -237,6 +238,10 @@ class Database
             'google_reviews_count' => $driver === 'mysql' ? 'INT NULL' : 'INTEGER',
             'thumbnail_url'        => $driver === 'mysql' ? 'VARCHAR(500) NULL' : 'VARCHAR(500)',
             'header_image_url'     => $driver === 'mysql' ? 'VARCHAR(500) NULL' : 'VARCHAR(500)',
+            'operational_status'   => $driver === 'mysql'
+                ? "ENUM('active', 'temporarily_closed', 'permanently_closed', 'needs_verification') NOT NULL DEFAULT 'active'"
+                : "VARCHAR(30) NOT NULL DEFAULT 'active'",
+            'is_editor_pick'       => $driver === 'mysql' ? 'TINYINT(1) NOT NULL DEFAULT 0' : 'INTEGER NOT NULL DEFAULT 0',
         ];
 
         self::addMissingColumns($pdo, $driver, 'users', $userCols);
@@ -318,6 +323,24 @@ class Database
                     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE
                 );
+
+                CREATE TABLE IF NOT EXISTS user_location_statuses (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    location_id INTEGER NOT NULL,
+                    visit_status VARCHAR(20) NULL DEFAULT NULL CHECK(visit_status IS NULL OR visit_status IN ('wishlist', 'visited')),
+                    is_favorite INTEGER NOT NULL DEFAULT 0,
+                    is_recommended INTEGER NOT NULL DEFAULT 0,
+                    visited_at DATE NULL DEFAULT NULL,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE(user_id, location_id),
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                    FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE
+                );
+                CREATE INDEX IF NOT EXISTS idx_uls_location_rec ON user_location_statuses(location_id, is_recommended);
+                CREATE INDEX IF NOT EXISTS idx_uls_user_visit ON user_location_statuses(user_id, visit_status);
+                CREATE INDEX IF NOT EXISTS idx_uls_user_fav ON user_location_statuses(user_id, is_favorite);
             ");
 
             // Upgrade SQLite location_media CHECK constraint to allow 'Video' if created with older schema
@@ -428,6 +451,149 @@ class Database
                 $pdo->exec("ALTER TABLE `location_media` MODIFY COLUMN `media_type` ENUM('Image', 'Video', 'TikTok', 'Instagram', 'YouTube', 'OtherLink') NOT NULL");
             } catch (PDOException $e) {
                 // Ignore if already modified
+            }
+
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS `user_location_statuses` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `user_id` INT NOT NULL,
+                    `location_id` INT NOT NULL,
+                    `visit_status` ENUM('wishlist', 'visited') NULL DEFAULT NULL,
+                    `is_favorite` TINYINT(1) NOT NULL DEFAULT 0,
+                    `is_recommended` TINYINT(1) NOT NULL DEFAULT 0,
+                    `visited_at` DATE NULL DEFAULT NULL,
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    UNIQUE KEY `uq_user_location` (`user_id`, `location_id`),
+                    INDEX `idx_location_recommended` (`location_id`, `is_recommended`),
+                    INDEX `idx_user_visit_status` (`user_id`, `visit_status`),
+                    INDEX `idx_user_favorite` (`user_id`, `is_favorite`),
+                    CONSTRAINT `fk_uls_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+                    CONSTRAINT `fk_uls_location` FOREIGN KEY (`location_id`) REFERENCES `locations`(`id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            ");
+        }
+
+        // Migrate legacy locations.visit_status -> user_location_statuses and drop old column safely
+        self::migrateLegacyVisitStatus($pdo, $driver);
+    }
+
+    private static function migrateLegacyVisitStatus(PDO $pdo, string $driver): void
+    {
+        $hasVisitStatus = false;
+        if ($driver === 'sqlite') {
+            foreach ($pdo->query("PRAGMA table_info(locations)")->fetchAll() as $col) {
+                if (strtolower($col['name']) === 'visit_status') {
+                    $hasVisitStatus = true;
+                    break;
+                }
+            }
+        } else {
+            foreach ($pdo->query("SHOW COLUMNS FROM `locations`")->fetchAll() as $col) {
+                if (strtolower($col['Field']) === 'visit_status') {
+                    $hasVisitStatus = true;
+                    break;
+                }
+            }
+        }
+
+        if (!$hasVisitStatus) {
+            return;
+        }
+
+        if ($driver === 'sqlite') {
+            $pdo->exec("
+                INSERT INTO user_location_statuses (user_id, location_id, visit_status, is_favorite, is_recommended, visited_at)
+                SELECT
+                    user_id,
+                    id AS location_id,
+                    CASE
+                        WHEN visit_status = 'Wishlist' THEN 'wishlist'
+                        WHEN visit_status IN ('Visited', 'Favorite') THEN 'visited'
+                        ELSE NULL
+                    END AS visit_status,
+                    CASE WHEN visit_status = 'Favorite' THEN 1 ELSE 0 END AS is_favorite,
+                    CASE WHEN visit_status = 'Favorite' THEN 1 ELSE 0 END AS is_recommended,
+                    CASE WHEN visit_status IN ('Visited', 'Favorite') THEN DATE(created_at) ELSE NULL END AS visited_at
+                FROM locations
+                WHERE visit_status IS NOT NULL
+                ON CONFLICT(user_id, location_id) DO UPDATE SET
+                    visit_status = excluded.visit_status,
+                    is_favorite = excluded.is_favorite,
+                    is_recommended = excluded.is_recommended;
+            ");
+
+            // Rebuild locations table without visit_status (safe across all SQLite versions with CHECK constraints)
+            $pdo->exec("PRAGMA foreign_keys = OFF;");
+            $pdo->exec("
+                CREATE TABLE locations_new (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    category_id INTEGER NOT NULL,
+                    title VARCHAR(255) NOT NULL,
+                    description TEXT,
+                    personal_notes TEXT,
+                    maps_url VARCHAR(500) NOT NULL,
+                    latitude REAL,
+                    longitude REAL,
+                    google_rating REAL,
+                    google_reviews_count INTEGER,
+                    thumbnail_url VARCHAR(500),
+                    header_image_url VARCHAR(500),
+                    approval_status VARCHAR(20) DEFAULT 'Pending' CHECK(approval_status IN ('Pending', 'Published', 'Rejected')),
+                    operational_status VARCHAR(30) NOT NULL DEFAULT 'active' CHECK(operational_status IN ('active', 'temporarily_closed', 'permanently_closed', 'needs_verification')),
+                    is_editor_pick INTEGER NOT NULL DEFAULT 0,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT
+                );
+                INSERT INTO locations_new (
+                    id, user_id, category_id, title, description, personal_notes,
+                    maps_url, latitude, longitude, google_rating, google_reviews_count,
+                    thumbnail_url, header_image_url, approval_status, operational_status,
+                    is_editor_pick, created_at, updated_at
+                )
+                SELECT
+                    id, user_id, category_id, title, description, personal_notes,
+                    maps_url, latitude, longitude, google_rating, google_reviews_count,
+                    thumbnail_url, header_image_url, approval_status,
+                    COALESCE(operational_status, 'active'),
+                    COALESCE(is_editor_pick, 0),
+                    created_at, updated_at
+                FROM locations;
+                DROP TABLE locations;
+                ALTER TABLE locations_new RENAME TO locations;
+                CREATE INDEX IF NOT EXISTS idx_locations_operational ON locations(operational_status);
+                CREATE INDEX IF NOT EXISTS idx_locations_approval_op ON locations(approval_status, operational_status);
+            ");
+            $pdo->exec("PRAGMA foreign_keys = ON;");
+        } else {
+            $pdo->exec("
+                INSERT INTO `user_location_statuses` (`user_id`, `location_id`, `visit_status`, `is_favorite`, `is_recommended`, `visited_at`)
+                SELECT
+                    `user_id`,
+                    `id` AS `location_id`,
+                    CASE
+                        WHEN `visit_status` = 'Wishlist' THEN 'wishlist'
+                        WHEN `visit_status` IN ('Visited', 'Favorite') THEN 'visited'
+                        ELSE NULL
+                    END AS `visit_status`,
+                    CASE WHEN `visit_status` = 'Favorite' THEN 1 ELSE 0 END AS `is_favorite`,
+                    CASE WHEN `visit_status` = 'Favorite' THEN 1 ELSE 0 END AS `is_recommended`,
+                    CASE WHEN `visit_status` IN ('Visited', 'Favorite') THEN DATE(`created_at`) ELSE NULL END AS `visited_at`
+                FROM `locations`
+                WHERE `visit_status` IS NOT NULL
+                ON DUPLICATE KEY UPDATE
+                    `visit_status` = VALUES(`visit_status`),
+                    `is_favorite` = VALUES(`is_favorite`),
+                    `is_recommended` = VALUES(`is_recommended`);
+            ");
+            $pdo->exec("ALTER TABLE `locations` DROP COLUMN `visit_status`;");
+            try {
+                $pdo->exec("ALTER TABLE `locations` ADD INDEX `idx_operational_status` (`operational_status`), ADD INDEX `idx_approval_operational` (`approval_status`, `operational_status`);");
+            } catch (PDOException $e) {
+                // Ignore if indexes already exist
             }
         }
     }

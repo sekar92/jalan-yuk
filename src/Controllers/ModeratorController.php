@@ -29,11 +29,18 @@ class ModeratorController
         if (!in_array($statusFilter, ['Pending', 'Published', 'Rejected'], true)) {
             $statusFilter = '';
         }
+        $opFilter = trim($_GET['op_status'] ?? '');
+        if (!array_key_exists($opFilter, Location::OPERATIONAL_STATUSES)) {
+            $opFilter = '';
+        }
         $categoryFilter = isset($_GET['category']) && is_numeric($_GET['category']) ? (int)$_GET['category'] : 0;
 
-        if ($statusFilter !== '' || $categoryFilter > 0) {
-            $allLocationsList = array_values(array_filter($allLocationsList, static function (array $loc) use ($statusFilter, $categoryFilter): bool {
+        if ($statusFilter !== '' || $opFilter !== '' || $categoryFilter > 0) {
+            $allLocationsList = array_values(array_filter($allLocationsList, static function (array $loc) use ($statusFilter, $opFilter, $categoryFilter): bool {
                 if ($statusFilter !== '' && ($loc['approval_status'] ?? '') !== $statusFilter) {
+                    return false;
+                }
+                if ($opFilter !== '' && ($loc['operational_status'] ?? 'active') !== $opFilter) {
                     return false;
                 }
                 if ($categoryFilter > 0 && (int)($loc['category_id'] ?? 0) !== $categoryFilter) {

@@ -24,20 +24,28 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                 </select>
             </div>
 
-            <div>
-                <label for="map-filter-status" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Status Kunjungan:</label>
-                <select id="map-filter-status" class="form-select text-xs py-2">
-                    <option value="">Semua Status</option>
-                    <option value="Wishlist">📌 Wishlist</option>
-                    <option value="Visited">✅ Visited</option>
-                    <option value="Favorite">⭐ Favorite</option>
-                </select>
-            </div>
+            <?php if (\App\Helpers\Auth::check()): ?>
+                <div>
+                    <label for="map-filter-status" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Daftar Saya:</label>
+                    <select id="map-filter-status" class="form-select text-xs py-2">
+                        <option value="">Semua Tempat</option>
+                        <option value="wishlist">📌 Wishlist Saya</option>
+                        <option value="visited">✅ Sudah Dikunjungi</option>
+                        <option value="favorite">⭐ Favorit Saya</option>
+                        <option value="recommended">👍 Direkomendasikan</option>
+                    </select>
+                </div>
+            <?php endif; ?>
 
             <div>
                 <label for="map-search-query" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Cari Tempat:</label>
                 <input type="text" id="map-search-query" class="form-control text-xs py-2" placeholder="Ketik nama atau tips...">
             </div>
+
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
+                <input type="checkbox" id="map-filter-show-closed" class="w-4 h-4 rounded border-slate-300 text-red-600 focus:ring-red-500">
+                <span>Tampilkan tempat tutup permanen</span>
+            </label>
         </div>
 
         <!-- List of Pins in Sidebar -->
