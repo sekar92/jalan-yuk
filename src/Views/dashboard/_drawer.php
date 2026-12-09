@@ -13,6 +13,7 @@ $dashboardMenuSections = [
     'Utama & Kurasi' => [
         ['href' => '/dashboard',         'label' => 'Ringkasan & Statistik',   'icon' => '📊', 'adminOnly' => false],
         ['href' => '/moderator/queue',   'label' => 'Kurasi Lokasi',           'icon' => '✅', 'adminOnly' => false],
+        ['href' => '/moderator/queue?op_status=needs_verification#verifikasi-tutup', 'label' => 'Verifikasi Tutup', 'icon' => '🚩', 'adminOnly' => false],
         ['href' => '/dashboard/banners', 'label' => 'Banner Tempat Pilihan',   'icon' => '🖼️', 'adminOnly' => false],
     ],
     'Administrasi Sistem' => [

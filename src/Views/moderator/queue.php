@@ -13,11 +13,15 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Kurasi & Peninjauan Lokasi</h1>
             <p class="text-xs sm:text-sm text-slate-500 mt-1">Tinjau kiriman lokasi dari Kontributor, setujui (ACC), tolak, atau perbaiki deskripsi dan link yang rusak.</p>
         </div>
-        <div>
+        <div class="flex flex-wrap items-center gap-2">
             <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
                 <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                <?= count($pendingLocations) ?> lokasi menunggu kurasi
+                <?= count($pendingLocations) ?> menunggu kurasi
             </span>
+            <a href="#verifikasi-tutup" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold <?= !empty($needsVerificationLocations) ? 'bg-orange-100 text-orange-800 hover:bg-orange-200' : 'bg-slate-100 text-slate-600' ?> transition-colors">
+                <span>🚩</span>
+                <?= count($needsVerificationLocations ?? []) ?> laporan tutup
+            </a>
         </div>
     </div>
 
@@ -86,6 +90,74 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
 
                             <a href="/locations/<?= $loc['id'] ?>/edit" class="btn btn-outline btn-block btn-xs text-center">
                                 ✎ Edit / Koreksi Link
+                            </a>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <!-- Section 1b: Verifikasi Laporan Tempat Tutup -->
+    <section id="verifikasi-tutup" class="space-y-4">
+        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span>🚩</span> Verifikasi Laporan Tempat Tutup
+        </h2>
+
+        <?php if (empty($needsVerificationLocations)): ?>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-slate-600 text-sm flex items-center gap-2.5">
+                <span>Tidak ada tempat yang dilaporkan tutup oleh pengguna saat ini.</span>
+            </div>
+        <?php else: ?>
+            <div class="space-y-4">
+                <?php foreach ($needsVerificationLocations as $vLoc): ?>
+                    <div class="bg-white rounded-2xl border-2 border-orange-200 p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                        <div class="flex-1 space-y-2">
+                            <div class="flex flex-wrap items-center gap-2 text-xs">
+                                <span class="badge bg-orange-500 text-white">⏳ Perlu Verifikasi Tutup</span>
+                                <span class="badge badge-category"><?= htmlspecialchars($vLoc['category_name']) ?></span>
+                                <span class="text-slate-500">Kurator: <strong class="text-slate-700"><?= htmlspecialchars($vLoc['author_name']) ?></strong></span>
+                            </div>
+
+                            <h3 class="text-lg font-bold text-slate-900">
+                                <a href="/locations/<?= $vLoc['id'] ?>" target="_blank" class="hover:text-blue-600 transition-colors inline-flex items-center gap-1">
+                                    <span><?= htmlspecialchars($vLoc['title']) ?></span>
+                                    <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                                </a>
+                            </h3>
+
+                            <div class="flex flex-wrap items-center gap-4 text-xs">
+                                <a href="<?= htmlspecialchars($vLoc['maps_url']) ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700">
+                                    📍 Cek Status di Google Maps &nearr;
+                                </a>
+                                <span class="text-slate-400">Diperbarui: <?= date('d M Y, H:i', strtotime($vLoc['updated_at'])) ?></span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row md:flex-col gap-2 w-full md:w-52 shrink-0">
+                            <form action="/moderator/<?= $vLoc['id'] ?>/operational" method="POST" class="w-full">
+                                <input type="hidden" name="operational_status" value="active">
+                                <button type="submit" class="btn btn-success btn-block btn-sm">
+                                    ● Masih Buka (Aktif)
+                                </button>
+                            </form>
+
+                            <form action="/moderator/<?= $vLoc['id'] ?>/operational" method="POST" class="w-full">
+                                <input type="hidden" name="operational_status" value="temporarily_closed">
+                                <button type="submit" class="btn btn-outline btn-block btn-xs text-amber-700 border-amber-300 hover:bg-amber-50">
+                                    ⚠ Tandai Tutup Sementara
+                                </button>
+                            </form>
+
+                            <form action="/moderator/<?= $vLoc['id'] ?>/operational" method="POST" class="w-full" onsubmit="return confirm('Tandai tempat ini sebagai Tutup Permanen?');">
+                                <input type="hidden" name="operational_status" value="permanently_closed">
+                                <button type="submit" class="btn btn-danger-outline btn-block btn-xs">
+                                    ✕ Tandai Tutup Permanen
+                                </button>
+                            </form>
+
+                            <a href="/locations/<?= $vLoc['id'] ?>/edit" class="btn btn-ghost btn-block btn-xs text-center">
+                                ✎ Edit Detail
                             </a>
                         </div>
                     </div>

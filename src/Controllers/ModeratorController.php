@@ -23,6 +23,7 @@ class ModeratorController
     {
         $this->ensureModerator();
         $pendingLocations = Location::getPendingList();
+        $needsVerificationLocations = Location::getNeedsVerificationList();
         $allLocationsList = Location::allForModeration();
 
         $statusFilter = trim($_GET['status'] ?? '');
@@ -111,6 +112,41 @@ class ModeratorController
 
         $flashType = $status === 'Published' ? 'success' : ($status === 'Rejected' ? 'warning' : 'info');
         Auth::setFlash($flashType, "Status lokasi \"{$loc['title']}\" berhasil diubah menjadi {$status}.");
+        header('Location: ' . $redirectUrl);
+        exit;
+    }
+
+    public function updateOperationalStatus(int $id): void
+    {
+        $this->ensureModerator();
+
+        $opStatus = trim($_POST['operational_status'] ?? '');
+        $query = [];
+        if (!empty($_POST['filter_status'])) $query['status'] = trim($_POST['filter_status']);
+        if (!empty($_POST['filter_op_status'])) $query['op_status'] = trim($_POST['filter_op_status']);
+        if (!empty($_POST['filter_category']) && (int)$_POST['filter_category'] > 0) $query['category'] = (int)$_POST['filter_category'];
+        if (!empty($_POST['page']) && (int)$_POST['page'] > 1) $query['page'] = (int)$_POST['page'];
+        $redirectUrl = '/moderator/queue' . (!empty($query) ? '?' . http_build_query($query) : '');
+
+        if (!array_key_exists($opStatus, Location::OPERATIONAL_STATUSES)) {
+            Auth::setFlash('danger', 'Status operasional tidak valid.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        $loc = Location::findWithDetails($id);
+        if (!$loc) {
+            Auth::setFlash('danger', 'Lokasi tidak ditemukan.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        Location::updateOperationalStatus($id, $opStatus);
+        $label = Location::OPERATIONAL_STATUSES[$opStatus] ?? $opStatus;
+        ActivityLog::record('LOCATION_OPERATIONAL_STATUS', 'location', $id, "Memverifikasi status operasional '{$loc['title']}' menjadi {$label}");
+
+        $flashType = $opStatus === 'active' ? 'success' : ($opStatus === 'permanently_closed' ? 'danger' : 'warning');
+        Auth::setFlash($flashType, "Status operasional \"{$loc['title']}\" diperbarui menjadi: {$label}.");
         header('Location: ' . $redirectUrl);
         exit;
     }

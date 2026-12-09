@@ -110,6 +110,7 @@ class DashboardController
         ")->fetchAll();
 
         $pendingQueue = array_slice(Location::getPendingList(), 0, 5);
+        $needsVerificationCount = count(Location::getNeedsVerificationList());
         $recentLogs = Auth::isAdmin() ? ActivityLog::list([], 8) : [];
         $activeDriver = Database::getDriver();
 

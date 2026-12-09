@@ -23,6 +23,9 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <a href="/moderator/queue" class="btn btn-primary btn-sm">Antrean Kurasi (<?= $locStats['pending'] ?>)</a>
+                    <a href="/moderator/queue?op_status=needs_verification#verifikasi-tutup" class="btn btn-sm <?= !empty($needsVerificationCount) ? 'bg-orange-500 text-white hover:bg-orange-600' : 'btn-outline' ?>">
+                        🚩 Verifikasi Tutup (<?= (int)($needsVerificationCount ?? 0) ?>)
+                    </a>
                     <a href="/dashboard/banners" class="btn btn-outline btn-sm">Atur Banner</a>
                 </div>
             </header>

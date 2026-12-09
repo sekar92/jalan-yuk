@@ -207,6 +207,15 @@ class Location
         return $stmt->fetchAll();
     }
 
+    public static function getNeedsVerificationList(?int $viewerUserId = null): array
+    {
+        $pdo = Database::getConnection();
+        $viewerUid = $viewerUserId ?? (Auth::id() ?? 0);
+        $stmt = $pdo->prepare(self::buildBaseSelect() . " WHERE l.operational_status = 'needs_verification' ORDER BY l.updated_at DESC");
+        $stmt->execute([':viewer_uid' => (int)$viewerUid]);
+        return $stmt->fetchAll();
+    }
+
     public static function allForModeration(?int $viewerUserId = null): array
     {
         $pdo = Database::getConnection();
