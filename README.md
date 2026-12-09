@@ -1,6 +1,6 @@
 # Jalan Yuk! 📍
 
-[![Version](https://img.shields.io/badge/version-2.3.3-2563eb.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.4.0-2563eb.svg)](CHANGELOG.md)
 [![Ecosystem](https://img.shields.io/badge/Kelautan.ID-Portal%20Maritim%20Indonesia-0ea5e9.svg)](https://kelautan.id)
 
 Aplikasi web responsif dan PWA-ready untuk penanda lokasi, kurasi tempat wisata/kuliner/servis, manajemen tautan Google Maps, serta embed review media sosial (TikTok, Instagram, YouTube) berbasis **PHP & MySQL** (dengan SQLite fallback).
@@ -24,10 +24,12 @@ Aplikasi web responsif dan PWA-ready untuk penanda lokasi, kurasi tempat wisata/
    - **Banner Hero Tempat Pilihan:** Carousel tempat unggulan di Beranda yang dapat dikelola dari Dashboard dengan dropdown bertingkat (**Kategori &rarr; Tempat Terpublikasi**).
    - **Edit Lokasi Bebas Reload:** Penghapusan media/link sosmed berjalan via AJAX sehingga teks ulasan yang belum disimpan tidak hilang.
 
-3. **Komunitas, Ulasan, Profil Kurator & Jelajah:**
+3. **Status 3-Lapis Multi-User, Komunitas & Jelajah:**
+   - **Status Operasional Global & Pilihan Editor:** Penanda kondisi tempat (*Aktif/Buka*, *Tutup Sementara*, *Tutup Permanen*, *Perlu Verifikasi Tutup*), lencana **Pilihan Editor**, serta fitur **Laporkan Tempat Tutup**.
+   - **Status Personal per Pengguna:** Setiap pengguna dapat menandai **Wishlist**, **Sudah Dikunjungi**, **Favorit**, dan **Rekomendasikan** secara independen tanpa saling menimpa.
    - **Rating Bintang, Love & Peringkat Kategori (`/categories`):** Skor bintang 1–5, tombol Love AJAX, dan papan peringkat tempat per kategori.
    - **Profil Publik Kurator (`/u/{username}`):** Foto profil, bio, tautan media sosial, statistik kurasi, dan daftar lokasi terbaik.
-   - **Jelajah Responsif:** Paginasi 9 tempat/halaman, *auto-load* saat scroll, dan tombol melayang **Back to Top**.
+   - **Jelajah Responsif:** Filter kombinasi (*Pilihan Editor*, *Paling Direkomendasikan*, *Daftar Saya*), paginasi 9 tempat/halaman, *auto-load* saat scroll, dan tombol melayang **Back to Top**.
    - **Bagikan & Blog Embed:** Tombol salin link, share ke media sosial, serta cuplikan embed HTML untuk Blogspot/WordPress.
 
 4. **Dashboard Admin, Moderator & RBAC:**
@@ -114,7 +116,7 @@ jalan-yuk/
     ├── Config/               # AppInfo & Database
     ├── Controllers/          # Home, Location, Map, Category, Profile, Dashboard, Admin, Moderator, Page, Auth, Api
     ├── Helpers/              # Auth, AiHelper, MapsHelper, MediaHelper, MarkdownHelper, Mailer
-    ├── Models/               # User, Category, Location, LocationMedia, FeaturedBanner, SiteSetting, ActivityLog, dll.
+    ├── Models/               # User, Category, Location, UserLocationStatus, LocationMedia, FeaturedBanner, SiteSetting, ActivityLog, dll.
     └── Views/                # Layout (header/navbar/footer) & tampilan antarmuka
 ```
 

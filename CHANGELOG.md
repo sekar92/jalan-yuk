@@ -4,6 +4,20 @@ Seluruh catatan pembaruan resmi aplikasi **Jalan Yuk!** (`https://jalanyuk.kelau
 
 ---
 
+## [2.4.0] — 2026-12-09
+
+### Diubah & Ditambahkan (Arsitektur 3-Lapis Status Tempat Multi-User)
+- **Pemisahan 3 Lapis Status Lokasi:**
+  - **Status Operasional Global (`operational_status`):** `active`, `temporarily_closed`, `permanently_closed`, dan `needs_verification` pada tabel `locations`. Kontributor dapat melaporkan tempat tutup (`POST /locations/{id}/report-closed`), dan Moderator dapat menyaring lokasi `needs_verification` di `/moderator/queue`.
+  - **Lencana Pilihan Editor (`is_editor_pick`):** Admin & Moderator dapat menandai lokasi unggulan sebagai **Pilihan Editor** pada halaman Edit Lokasi (`/locations/{id}/edit`).
+  - **Status Personal & Rekomendasi per Pengguna (`user_location_statuses`):** Memindahkan `visit_status` global ke tabel relasi per `(user_id, location_id)` agar status tiap pengguna (**Wishlist**, **Sudah Dikunjungi**, **Favorit**, dan **Rekomendasikan**) tidak saling menimpa (`POST /locations/{id}/status`).
+- **Filter Kombinasi Jelajah & Peta Master:**
+  - Beranda (`/`) dan Peta Master (`/map`) kini mendukung filter Kategori, Pilihan Editor, Paling Direkomendasikan, Status Operasional (default menyembunyikan `permanently_closed` kecuali dicentang), serta filter Daftar Saya (**Wishlist Saya**, **Sudah Dikunjungi**, **Favorit Saya**, **Direkomendasikan**) bagi pengguna yang login.
+- **Migrasi Database Non-Destruktif (`002_refactor_location_status.sql`):**
+  - Menambahkan skrip migrasi MySQL dan mekanisme auto-upgrade pada `Database::getConnection()` (MySQL & SQLite) agar data `visit_status` lama otomatis terpindah ke `user_location_statuses` tanpa kehilangan data.
+
+---
+
 ## [2.3.3] — 2026-12-08
 
 ### Ditambahkan
