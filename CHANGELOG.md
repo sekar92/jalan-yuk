@@ -4,6 +4,18 @@ Seluruh catatan pembaruan resmi aplikasi **Jalan Yuk!** (`https://jalanyuk.kelau
 
 ---
 
+## [2.4.1] — 2026-12-09
+
+### Ditambahkan & Dirapikan
+- **Antrean & Menu Verifikasi Laporan Tutup (`needs_verification`):**
+  - Menambahkan menu **🚩 Verifikasi Tutup** di sidebar, mobile drawer, dan header Dashboard, serta seksi khusus **Verifikasi Laporan Tempat Tutup** di `/moderator/queue#verifikasi-tutup` dengan tombol 1-klik (`Aktif/Buka`, `Tutup Sementara`, `Tutup Permanen`) via `POST /moderator/{id}/operational`.
+- **Tab Koleksi di Profil Pengguna (`/u/{username}`) & Tempat Saya (`/my-locations`):**
+  - Pengguna kini dapat melihat daftar lokasi yang ditandai sebagai **📌 Wishlist**, **✅ Sudah Dikunjungi**, dan **⭐ Favorit** (termasuk tempat yang ditambahkan oleh kurator lain) lengkap dengan kredit kurator aslinya.
+- **Perapihan Header & Penamaan Peta Jelajah:**
+  - Menggabungkan menu **Dashboard** Admin ke dalam dropdown **Admin ▾**, memusatkan akses **Dashboard Panel** Moderator ke dalam dropdown profil, dan mengubah label **Peta Master** menjadi **Peta Jelajah** di header, footer, dan mobile drawer.
+
+---
+
 ## [2.4.0] — 2026-12-09
 
 ### Diubah & Ditambahkan (Arsitektur 3-Lapis Status Tempat Multi-User)

@@ -29,7 +29,7 @@ $dashboardMenuSections = [
         ['href' => '/my-locations',      'label' => 'Tempat Saya',             'icon' => '📍', 'adminOnly' => false],
         ['href' => '/locations/create',  'label' => 'Tambah Tempat Baru',      'icon' => '➕', 'adminOnly' => false],
         ['href' => '/',                  'label' => 'Beranda Jelajah',         'icon' => '🏠', 'adminOnly' => false],
-        ['href' => '/map',               'label' => 'Peta Master',             'icon' => '🗺️', 'adminOnly' => false],
+        ['href' => '/map',               'label' => 'Peta Jelajah',            'icon' => '🗺️', 'adminOnly' => false],
         ['href' => '/categories',        'label' => 'Peringkat Kategori',      'icon' => '🏆', 'adminOnly' => false],
     ],
 ];

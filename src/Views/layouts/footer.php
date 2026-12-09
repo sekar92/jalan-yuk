@@ -15,7 +15,7 @@ $footerTagline = \App\Models\SiteSetting::get('site_tagline', 'Simpan, Kurasi, d
             <div class="flex flex-wrap items-center justify-center sm:justify-end gap-3 text-xs">
                 <a href="/categories" class="font-semibold text-slate-600 hover:text-blue-600 transition-colors">Peringkat</a>
                 <span class="text-slate-300">&bull;</span>
-                <a href="/map" class="font-semibold text-slate-600 hover:text-blue-600 transition-colors">Peta Master</a>
+                <a href="/map" class="font-semibold text-slate-600 hover:text-blue-600 transition-colors">Peta Jelajah</a>
                 <span class="text-slate-300">&bull;</span>
                 <a href="/about" class="font-semibold text-slate-600 hover:text-blue-600 transition-colors">Tentang Kami</a>
                 <span class="text-slate-300">&bull;</span>
