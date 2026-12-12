@@ -4,6 +4,24 @@ Seluruh catatan pembaruan resmi aplikasi **Jalan Yuk!** (`https://jalanyuk.kelau
 
 ---
 
+## [2.5.1] — 2026-12-12
+
+### Ditambahkan & Diubah
+- **Urutan Tempat Terbaru:**
+  - Beranda (`/`) kini menampilkan judul **"Daftar Tempat Terbaru Jalan Yuk!"** dan mengurutkan daftar tempat berdasarkan lokasi yang paling terakhir ditambahkan.
+  - Tab **Tempat Kurasi** di halaman profil publik (`/u/{username}`) juga diurutkan dari tempat terbaru yang ditambahkan oleh kurator tersebut.
+- **Galeri Foto Carousel & Lightbox Interaktif:**
+  - Mengubah grid galeri foto pada halaman detail lokasi menjadi **Carousel** dengan tombol *Previous/Next* dan strip *thumbnail*.
+  - Mendukung navigasi **swipe kiri/kanan** pada perangkat mobile serta tombol panah **keyboard (`←` / `→`)** baik di Carousel maupun di Lightbox (`#photo-lightbox`).
+- **Keterangan Foto & Kredit Pengunggah:**
+  - Menambahkan kolom opsional **Keterangan Foto (`caption`)** saat mengunggah foto baru maupun mengedit foto galeri yang sudah ada (`location_media.caption`), serta mencatat kredit pengunggah (`location_media.uploaded_by`).
+- **Moderasi & Laporan Foto (`media_reports`):**
+  - Pengguna login dapat melaporkan foto galeri (hak cipta, tidak relevan, atau konten tidak pantas) via `POST /locations/media/{id}/report`.
+  - Moderator & Admin dapat meninjau antrean laporan di `/moderator/queue#laporan-foto` dengan aksi **Hapus Foto** atau **Abaikan Laporan** (`POST /moderator/media-reports/{id}/resolve`).
+  - Menambahkan migrasi `004_gallery_captions_and_reports.sql` dan auto-upgrade skema pada `Database::getConnection()`.
+
+---
+
 ## [2.5.0] — 2026-12-09
 
 ### Ditambahkan

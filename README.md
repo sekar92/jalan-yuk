@@ -1,6 +1,6 @@
 # Jalan Yuk! 📍
 
-[![Version](https://img.shields.io/badge/version-2.5.0-2563eb.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.5.1-2563eb.svg)](CHANGELOG.md)
 [![Ecosystem](https://img.shields.io/badge/Kelautan.ID-Portal%20Maritim%20Indonesia-0ea5e9.svg)](https://kelautan.id)
 
 Aplikasi web responsif dan PWA-ready untuk penanda lokasi, kurasi tempat wisata/kuliner/servis, manajemen tautan Google Maps, serta embed review media sosial (TikTok, Instagram, YouTube) berbasis **PHP & MySQL** (dengan SQLite fallback).
@@ -19,7 +19,7 @@ Aplikasi web responsif dan PWA-ready untuk penanda lokasi, kurasi tempat wisata/
 
 2. **Pengayaan Konten & Galeri Media:**
    - **Smart Embed & Auto-Thumbnail Sosmed:** Embed video TikTok, Instagram, dan YouTube sekaligus mengambil thumbnail otomatis dari tautan media sosial.
-   - **Galeri Foto & Video:** Upload multi-foto (maks. 500 KB/foto dengan kompresi otomatis di browser) lengkap dengan lightbox, serta maksimal 2 video (maks. 20 MB/video).
+   - **Galeri Foto Carousel & Video:** Upload multi-foto (maks. 500 KB/foto dengan kompresi otomatis di browser, keterangan foto opsional, & kredit pengunggah) yang tampil dalam **Carousel** & **Lightbox** interaktif (mendukung tombol Prev/Next, *swipe* mobile, panah keyboard `←`/`→`, serta fitur **Laporkan Foto** ke Moderator), plus maksimal 2 video (maks. 20 MB/video).
    - **AI Deskripsi Otomatis (OpenAI-Compatible / 9router):** Tombol **✨ Bantu Isi dengan AI** di halaman Tambah & Edit Lokasi untuk menyusun draf deskripsi tempat secara otomatis dari Nama Tempat, Kategori, dan Rating Google Maps.
    - **Banner Hero Tempat Pilihan:** Carousel tempat unggulan di Beranda yang dapat dikelola dari Dashboard dengan dropdown bertingkat (**Kategori &rarr; Tempat Terpublikasi**).
    - **Edit Lokasi Bebas Reload:** Penghapusan media/link sosmed berjalan via AJAX sehingga teks ulasan yang belum disimpan tidak hilang.
@@ -116,7 +116,7 @@ jalan-yuk/
     ├── Config/               # AppInfo & Database
     ├── Controllers/          # Home, Location, Map, Category, Profile, Feed, Dashboard, Admin, Moderator, Page, Auth, Api
     ├── Helpers/              # Auth, AiHelper, MapsHelper, MediaHelper, MarkdownHelper, MentionHelper, Mailer
-    ├── Models/               # User, Category, Location, UserLocationStatus, LocationReview, Notification, LocationMedia, FeaturedBanner, SiteSetting, ActivityLog, dll.
+    ├── Models/               # User, Category, Location, UserLocationStatus, LocationReview, Notification, LocationMedia, MediaReport, FeaturedBanner, SiteSetting, ActivityLog, dll.
     └── Views/                # Layout (header/navbar/footer) & tampilan antarmuka
 ```
 
