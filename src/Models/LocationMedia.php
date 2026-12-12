@@ -26,16 +26,37 @@ class LocationMedia
     {
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare("
-            INSERT INTO location_media (location_id, media_type, media_url, file_path)
-            VALUES (:location_id, :media_type, :media_url, :file_path)
+            INSERT INTO location_media (location_id, media_type, media_url, file_path, caption, uploaded_by)
+            VALUES (:location_id, :media_type, :media_url, :file_path, :caption, :uploaded_by)
         ");
         $stmt->execute([
             ':location_id' => $data['location_id'],
             ':media_type' => $data['media_type'],
             ':media_url' => $data['media_url'],
             ':file_path' => $data['file_path'] ?? null,
+            ':caption' => !empty($data['caption']) ? mb_strimwidth(trim((string)$data['caption']), 0, 200, '') : null,
+            ':uploaded_by' => isset($data['uploaded_by']) ? (int)$data['uploaded_by'] : null,
         ]);
         return (int)$pdo->lastInsertId();
+    }
+
+    public static function find(int $id): ?array
+    {
+        $pdo = Database::getConnection();
+        $stmt = $pdo->prepare("SELECT * FROM location_media WHERE id = :id LIMIT 1");
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch();
+        return $row ?: null;
+    }
+
+    public static function updateCaption(int $id, ?string $caption): bool
+    {
+        $pdo = Database::getConnection();
+        $stmt = $pdo->prepare("UPDATE location_media SET caption = :caption WHERE id = :id");
+        return $stmt->execute([
+            ':caption' => ($caption !== null && trim($caption) !== '') ? mb_strimwidth(trim($caption), 0, 200, '') : null,
+            ':id' => $id,
+        ]);
     }
 
     private static function unlinkMediaFile(?string $filePath, ?string $mediaType): void

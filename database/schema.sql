@@ -83,8 +83,26 @@ CREATE TABLE IF NOT EXISTS `location_media` (
     `media_type` ENUM('Image', 'Video', 'TikTok', 'Instagram', 'YouTube', 'OtherLink') NOT NULL,
     `media_url` VARCHAR(500) NOT NULL,
     `file_path` VARCHAR(255),
+    `caption` VARCHAR(200) NULL DEFAULT NULL,
+    `uploaded_by` INT NULL DEFAULT NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (`location_id`) REFERENCES `locations`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 4b. Tabel media_reports (Laporan Foto Hak Cipta / Konten Tidak Pantas)
+CREATE TABLE IF NOT EXISTS `media_reports` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `media_id` INT NOT NULL,
+    `location_id` INT NOT NULL,
+    `reporter_id` INT NULL,
+    `reason` ENUM('copyright', 'irrelevant', 'inappropriate', 'other') NOT NULL DEFAULT 'copyright',
+    `notes` TEXT NULL,
+    `status` ENUM('pending', 'resolved', 'dismissed') NOT NULL DEFAULT 'pending',
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_media_report_status` (`status`, `created_at`),
+    FOREIGN KEY (`media_id`) REFERENCES `location_media`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`location_id`) REFERENCES `locations`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`reporter_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 5. Tabel location_reviews (Skor Bintang & Komentar Pengguna)

@@ -263,20 +263,98 @@ $embedSnippet = '<div style="border:1px solid #e2e8f0;border-radius:12px;padding
             }
             ?>
 
-            <!-- Photo Gallery Section -->
+            <!-- Photo Gallery Carousel Section -->
             <?php if (!empty($photoMedia)): ?>
                 <section class="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <h2 class="text-lg font-bold text-slate-900">Galeri Foto</h2>
-                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700"><?= count($photoMedia) ?> foto</span>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700" id="gallery-counter-badge">
+                            <?= count($photoMedia) > 1 ? '1 / ' . count($photoMedia) . ' foto' : '1 foto' ?>
+                        </span>
                     </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        <?php foreach ($photoMedia as $pm): ?>
-                            <?php $pSrc = !empty($pm['file_path']) ? '/uploads/' . $pm['file_path'] : $pm['media_url']; ?>
-                            <button type="button" class="group relative aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200 cursor-pointer btn-lightbox-photo" data-src="<?= htmlspecialchars($pSrc) ?>">
-                                <img src="<?= htmlspecialchars($pSrc) ?>" alt="Foto <?= htmlspecialchars($location['title']) ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
-                            </button>
-                        <?php endforeach; ?>
+
+                    <div id="photo-gallery-carousel" class="space-y-3" data-total-photos="<?= count($photoMedia) ?>">
+                        <!-- Main Slide Viewport -->
+                        <div class="relative rounded-2xl overflow-hidden bg-slate-950 aspect-[16/10] sm:aspect-[16/9] select-none" id="gallery-carousel-viewport">
+                            <?php foreach ($photoMedia as $pIdx => $pm): ?>
+                                <?php
+                                $pSrc = !empty($pm['file_path']) ? '/uploads/' . $pm['file_path'] : $pm['media_url'];
+                                $pCaption = trim((string)($pm['caption'] ?? ''));
+                                $pUploader = !empty($pm['uploader_username']) ? $pm['uploader_username'] : ($location['author_name'] ?? '');
+                                ?>
+                                <div class="gallery-carousel-slide absolute inset-0 <?= $pIdx === 0 ? '' : 'hidden' ?>"
+                                     data-slide-index="<?= $pIdx ?>"
+                                     data-media-id="<?= (int)$pm['id'] ?>"
+                                     data-src="<?= htmlspecialchars($pSrc) ?>"
+                                     data-caption="<?= htmlspecialchars($pCaption) ?>"
+                                     data-uploader="<?= htmlspecialchars($pUploader) ?>">
+                                    <button type="button"
+                                            class="w-full h-full block cursor-zoom-in btn-lightbox-photo"
+                                            data-index="<?= $pIdx ?>"
+                                            data-src="<?= htmlspecialchars($pSrc) ?>"
+                                            aria-label="Perbesar foto <?= $pIdx + 1 ?>">
+                                        <img src="<?= htmlspecialchars($pSrc) ?>"
+                                             alt="<?= htmlspecialchars($pCaption !== '' ? $pCaption : $location['title']) ?>"
+                                             class="w-full h-full object-contain sm:object-cover"
+                                             loading="lazy">
+                                    </button>
+                                </div>
+                            <?php endforeach; ?>
+
+                            <?php if (count($photoMedia) > 1): ?>
+                                <button type="button" id="gallery-prev-btn"
+                                        class="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 text-white text-xl font-bold flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+                                        aria-label="Foto sebelumnya">&lsaquo;</button>
+                                <button type="button" id="gallery-next-btn"
+                                        class="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 text-white text-xl font-bold flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+                                        aria-label="Foto berikutnya">&rsaquo;</button>
+                            <?php endif; ?>
+                        </div>
+
+                        <!-- Active Photo Meta (Caption + Uploader Credit + Report Button) -->
+                        <?php
+                        $firstPhoto = $photoMedia[0];
+                        $firstCaption = trim((string)($firstPhoto['caption'] ?? ''));
+                        $firstUploader = !empty($firstPhoto['uploader_username']) ? $firstPhoto['uploader_username'] : ($location['author_name'] ?? '');
+                        ?>
+                        <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-600">
+                            <div class="min-w-0 flex-1 space-y-0.5">
+                                <div id="gallery-active-caption" class="font-semibold text-slate-800 <?= $firstCaption === '' ? 'hidden' : '' ?>">
+                                    <?= htmlspecialchars($firstCaption) ?>
+                                </div>
+                                <div id="gallery-active-uploader" class="text-[11px] text-slate-500">
+                                    Diunggah oleh <a href="/u/<?= urlencode($firstUploader) ?>" class="font-semibold text-blue-600 hover:underline">@<?= htmlspecialchars($firstUploader) ?></a>
+                                </div>
+                            </div>
+
+                            <?php if (Auth::check()): ?>
+                                <button type="button"
+                                        id="gallery-report-btn"
+                                        data-media-id="<?= (int)$firstPhoto['id'] ?>"
+                                        class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-red-600 transition-colors cursor-pointer shrink-0">
+                                    🚩 Laporkan Foto
+                                </button>
+                            <?php else: ?>
+                                <a href="/login?redirect=<?= urlencode('/locations/' . $location['id']) ?>" class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-blue-600 shrink-0">
+                                    🚩 Laporkan Foto
+                                </a>
+                            <?php endif; ?>
+                        </div>
+
+                        <!-- Thumbnail Strip -->
+                        <?php if (count($photoMedia) > 1): ?>
+                            <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                                <?php foreach ($photoMedia as $pIdx => $pm): ?>
+                                    <?php $pSrc = !empty($pm['file_path']) ? '/uploads/' . $pm['file_path'] : $pm['media_url']; ?>
+                                    <button type="button"
+                                            class="gallery-thumb-btn relative w-16 h-16 rounded-xl overflow-hidden border-2 shrink-0 transition-all cursor-pointer <?= $pIdx === 0 ? 'border-blue-600 ring-2 ring-blue-500/30' : 'border-slate-200 opacity-70 hover:opacity-100' ?>"
+                                            data-thumb-index="<?= $pIdx ?>"
+                                            aria-label="Pilih foto <?= $pIdx + 1 ?>">
+                                        <img src="<?= htmlspecialchars($pSrc) ?>" alt="Thumbnail <?= $pIdx + 1 ?>" class="w-full h-full object-cover" loading="lazy">
+                                    </button>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 </section>
             <?php endif; ?>
@@ -327,11 +405,58 @@ $embedSnippet = '<div style="border:1px solid #e2e8f0;border-radius:12px;padding
                 <?php endif; ?>
             </section>
 
-            <!-- Photo Lightbox Dialog -->
-            <dialog id="photo-lightbox" class="p-0 bg-transparent max-w-4xl w-[95vw] rounded-2xl backdrop:bg-slate-900/80 backdrop:backdrop-blur-sm">
+            <!-- Photo Lightbox Dialog (Prev/Next + Swipe + Keyboard + Report) -->
+            <dialog id="photo-lightbox" class="m-auto p-0 bg-transparent max-w-4xl w-[95vw] rounded-2xl backdrop:bg-slate-900/85 backdrop:backdrop-blur-sm">
                 <div class="relative bg-slate-950 rounded-2xl overflow-hidden shadow-2xl">
-                    <button type="button" id="btn-close-lightbox" class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/60 text-white text-xl font-bold flex items-center justify-center hover:bg-black/80 cursor-pointer" aria-label="Tutup foto">&times;</button>
-                    <img id="lightbox-img" src="" alt="Pratinjau foto" class="w-full max-h-[85vh] object-contain">
+                    <button type="button" id="btn-close-lightbox" class="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-black/60 text-white text-xl font-bold flex items-center justify-center hover:bg-black/80 cursor-pointer" aria-label="Tutup foto">&times;</button>
+                    <button type="button" id="lightbox-prev-btn" class="hidden absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black/85 text-white text-2xl font-bold flex items-center justify-center cursor-pointer" aria-label="Foto sebelumnya">&lsaquo;</button>
+                    <button type="button" id="lightbox-next-btn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black/85 text-white text-2xl font-bold flex items-center justify-center cursor-pointer" aria-label="Foto berikutnya">&rsaquo;</button>
+
+                    <div class="flex items-center justify-center bg-slate-950">
+                        <img id="lightbox-img" src="" alt="Pratinjau foto" class="w-full max-h-[78vh] object-contain select-none">
+                    </div>
+
+                    <div class="px-4 py-3 bg-slate-900/95 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200">
+                        <div class="min-w-0 flex-1">
+                            <span id="lightbox-counter" class="font-bold text-blue-300 mr-2"></span>
+                            <span id="lightbox-caption" class="text-slate-100"></span>
+                            <span id="lightbox-uploader" class="text-slate-400 ml-2"></span>
+                        </div>
+                        <?php if (Auth::check()): ?>
+                            <button type="button" id="lightbox-report-btn" class="text-[11px] font-semibold text-slate-300 hover:text-red-400 transition-colors cursor-pointer shrink-0">
+                                🚩 Laporkan Foto
+                            </button>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </dialog>
+
+            <!-- Modal Laporkan Foto (Hak Cipta / Konten) -->
+            <dialog id="modal-report-media" class="m-auto border-none rounded-3xl p-0 shadow-2xl max-w-md w-[92%] bg-white backdrop:bg-slate-900/60 backdrop:backdrop-blur-sm" aria-labelledby="report-media-title">
+                <div class="p-6 space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <h3 id="report-media-title" class="text-lg font-extrabold text-slate-900">🚩 Laporkan Foto</h3>
+                        <button type="button" class="text-2xl text-slate-400 hover:text-slate-600 leading-none cursor-pointer" onclick="document.getElementById('modal-report-media').close();" aria-label="Tutup">&times;</button>
+                    </div>
+                    <form id="form-report-media" action="" method="POST" class="space-y-4">
+                        <div>
+                            <label for="report_media_reason" class="form-label required">Alasan Laporan</label>
+                            <select name="reason" id="report_media_reason" class="form-select" required>
+                                <option value="copyright">Pelanggaran Hak Cipta (Foto milik saya/pihak lain)</option>
+                                <option value="irrelevant">Foto Tidak Relevan / Salah Lokasi</option>
+                                <option value="inappropriate">Konten Tidak Pantas / Spam</option>
+                                <option value="other">Alasan Lainnya</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="report_media_notes" class="form-label">Keterangan Tambahan (Opsional)</label>
+                            <textarea name="notes" id="report_media_notes" rows="3" class="form-control" placeholder="Jelaskan singkat alasan laporan (misal sumber asli foto)..."></textarea>
+                        </div>
+                        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('modal-report-media').close();">Batal</button>
+                            <button type="submit" class="btn btn-danger-outline btn-sm">Kirim Laporan</button>
+                        </div>
+                    </form>
                 </div>
             </dialog>
 

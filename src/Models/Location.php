@@ -165,7 +165,13 @@ class Location
             return null;
         }
 
-        $stmtMedia = $pdo->prepare("SELECT * FROM location_media WHERE location_id = :loc_id ORDER BY id ASC");
+        $stmtMedia = $pdo->prepare("
+            SELECT lm.*, u.username AS uploader_username, u.full_name AS uploader_full_name
+            FROM location_media lm
+            LEFT JOIN users u ON lm.uploaded_by = u.id
+            WHERE lm.location_id = :loc_id
+            ORDER BY lm.id ASC
+        ");
         $stmtMedia->execute([':loc_id' => $id]);
         $location['media'] = $stmtMedia->fetchAll();
 

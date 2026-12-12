@@ -201,6 +201,10 @@ class App
             (new LocationController())->deleteMedia((int)$matches[1]);
             return;
         }
+        if (preg_match('~^/locations/media/(\d+)/report$~', $uri, $matches) && $method === 'POST') {
+            (new LocationController())->reportMedia((int)$matches[1]);
+            return;
+        }
 
         // --- Unified Admin & Moderator Dashboard Routes ---
         if ($uri === '/dashboard' && $isGet) {
@@ -319,6 +323,10 @@ class App
         }
         if (preg_match('~^/moderator/(\d+)/operational$~', $uri, $matches) && $method === 'POST') {
             (new ModeratorController())->updateOperationalStatus((int)$matches[1]);
+            return;
+        }
+        if (preg_match('~^/moderator/media-reports/(\d+)/resolve$~', $uri, $matches) && $method === 'POST') {
+            (new ModeratorController())->resolveMediaReport((int)$matches[1]);
             return;
         }
 

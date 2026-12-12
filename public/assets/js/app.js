@@ -1507,8 +1507,15 @@ function initGalleryUploads() {
                 const cap = document.createElement('div');
                 cap.className = `text-[10px] font-bold ${over ? 'text-red-600' : 'text-emerald-700'}`;
                 cap.textContent = over ? `${kb} KB (>500KB!)` : `✓ ${kb} KB`;
+                const captionInput = document.createElement('input');
+                captionInput.type = 'text';
+                captionInput.name = 'photo_captions[]';
+                captionInput.maxLength = 200;
+                captionInput.placeholder = 'Keterangan foto (opsional)';
+                captionInput.className = 'w-full text-[11px] px-2 py-1 rounded border border-slate-200 bg-slate-50 text-slate-700 focus:outline-none focus:border-blue-400';
                 card.appendChild(img);
                 card.appendChild(cap);
+                card.appendChild(captionInput);
                 photosPreview.appendChild(card);
             });
         });
@@ -1645,16 +1652,168 @@ function initReplyToggles() {
  * 5c. Photo Lightbox Modal & Featured Hero Carousel
  * ------------------------------------------------------------- */
 function initPhotoLightbox() {
+    const carousel = document.getElementById('photo-gallery-carousel');
+    const slides = carousel ? Array.from(carousel.querySelectorAll('.gallery-carousel-slide')) : [];
+    const thumbs = carousel ? Array.from(carousel.querySelectorAll('.gallery-thumb-btn')) : [];
+    const prevBtn = document.getElementById('gallery-prev-btn');
+    const nextBtn = document.getElementById('gallery-next-btn');
+    const counterBadge = document.getElementById('gallery-counter-badge');
+    const activeCaptionEl = document.getElementById('gallery-active-caption');
+    const activeUploaderEl = document.getElementById('gallery-active-uploader');
+    const galleryReportBtn = document.getElementById('gallery-report-btn');
+    const viewport = document.getElementById('gallery-carousel-viewport');
+
     const dialog = document.getElementById('photo-lightbox');
     const img = document.getElementById('lightbox-img');
     const closeBtn = document.getElementById('btn-close-lightbox');
+    const lbPrevBtn = document.getElementById('lightbox-prev-btn');
+    const lbNextBtn = document.getElementById('lightbox-next-btn');
+    const lbCounter = document.getElementById('lightbox-counter');
+    const lbCaption = document.getElementById('lightbox-caption');
+    const lbUploader = document.getElementById('lightbox-uploader');
+    const lbReportBtn = document.getElementById('lightbox-report-btn');
+
+    const reportDialog = document.getElementById('modal-report-media');
+    const reportForm = document.getElementById('form-report-media');
+
+    let currentIdx = 0;
+
+    const getPhotoMeta = (idx) => {
+        const s = slides[idx];
+        if (!s) return null;
+        return {
+            mediaId: s.dataset.mediaId || '',
+            src: s.dataset.src || '',
+            caption: s.dataset.caption || '',
+            uploader: s.dataset.uploader || '',
+        };
+    };
+
+    const showSlide = (idx) => {
+        if (slides.length === 0) return;
+        currentIdx = (idx + slides.length) % slides.length;
+
+        slides.forEach((s, i) => s.classList.toggle('hidden', i !== currentIdx));
+        thumbs.forEach((t, i) => {
+            t.classList.toggle('border-blue-600', i === currentIdx);
+            t.classList.toggle('ring-2', i === currentIdx);
+            t.classList.toggle('ring-blue-500/30', i === currentIdx);
+            t.classList.toggle('border-slate-200', i !== currentIdx);
+            t.classList.toggle('opacity-70', i !== currentIdx);
+        });
+
+        const meta = getPhotoMeta(currentIdx);
+        if (!meta) return;
+
+        if (counterBadge) {
+            counterBadge.textContent = slides.length > 1 ? `${currentIdx + 1} / ${slides.length} foto` : '1 foto';
+        }
+        if (activeCaptionEl) {
+            activeCaptionEl.textContent = meta.caption;
+            activeCaptionEl.classList.toggle('hidden', meta.caption === '');
+        }
+        if (activeUploaderEl && meta.uploader) {
+            activeUploaderEl.innerHTML = `Diunggah oleh <a href="/u/${encodeURIComponent(meta.uploader)}" class="font-semibold text-blue-600 hover:underline">@${escapeHtml(meta.uploader)}</a>`;
+        }
+        if (galleryReportBtn) {
+            galleryReportBtn.dataset.mediaId = meta.mediaId;
+        }
+    };
+
+    const syncLightbox = () => {
+        if (!img) return;
+        const meta = getPhotoMeta(currentIdx);
+        if (!meta) return;
+
+        img.src = meta.src;
+        if (lbCounter) lbCounter.textContent = slides.length > 1 ? `${currentIdx + 1} / ${slides.length}` : '1 / 1';
+        if (lbCaption) lbCaption.textContent = meta.caption;
+        if (lbUploader) lbUploader.textContent = meta.uploader ? `(@${meta.uploader})` : '';
+        if (lbReportBtn) lbReportBtn.dataset.mediaId = meta.mediaId;
+        if (lbPrevBtn) lbPrevBtn.classList.toggle('hidden', slides.length <= 1);
+        if (lbNextBtn) lbNextBtn.classList.toggle('hidden', slides.length <= 1);
+    };
+
+    const openReportModal = (mediaId) => {
+        if (!reportDialog || !reportForm || !mediaId) return;
+        reportForm.action = `/locations/media/${mediaId}/report`;
+        if (dialog && dialog.open) dialog.close();
+        reportDialog.showModal();
+    };
+
+    if (prevBtn) prevBtn.addEventListener('click', () => showSlide(currentIdx - 1));
+    if (nextBtn) nextBtn.addEventListener('click', () => showSlide(currentIdx + 1));
+    thumbs.forEach((t, i) => t.addEventListener('click', () => showSlide(i)));
+
+    // Touch swipe helper
+    const attachSwipe = (el, onLeft, onRight) => {
+        if (!el) return;
+        let startX = 0;
+        el.addEventListener('touchstart', (e) => {
+            if (e.touches && e.touches[0]) startX = e.touches[0].clientX;
+        }, { passive: true });
+        el.addEventListener('touchend', (e) => {
+            if (!e.changedTouches || !e.changedTouches[0]) return;
+            const diff = e.changedTouches[0].clientX - startX;
+            if (Math.abs(diff) > 40) {
+                if (diff < 0) onLeft();
+                else onRight();
+            }
+        }, { passive: true });
+    };
+
+    if (slides.length > 1) {
+        attachSwipe(viewport, () => showSlide(currentIdx + 1), () => showSlide(currentIdx - 1));
+    }
+
+    if (galleryReportBtn) {
+        galleryReportBtn.addEventListener('click', () => openReportModal(galleryReportBtn.dataset.mediaId));
+    }
+    if (lbReportBtn) {
+        lbReportBtn.addEventListener('click', () => openReportModal(lbReportBtn.dataset.mediaId));
+    }
+
     if (!dialog || !img) return;
 
     document.querySelectorAll('.btn-lightbox-photo').forEach(btn => {
         btn.addEventListener('click', () => {
-            img.src = btn.getAttribute('data-src') || '';
+            const idxAttr = btn.getAttribute('data-index');
+            if (idxAttr !== null && slides.length > 0) {
+                showSlide(parseInt(idxAttr, 10) || 0);
+                syncLightbox();
+            } else {
+                img.src = btn.getAttribute('data-src') || '';
+            }
             dialog.showModal();
         });
+    });
+
+    if (lbPrevBtn) {
+        lbPrevBtn.addEventListener('click', () => {
+            showSlide(currentIdx - 1);
+            syncLightbox();
+        });
+    }
+    if (lbNextBtn) {
+        lbNextBtn.addEventListener('click', () => {
+            showSlide(currentIdx + 1);
+            syncLightbox();
+        });
+    }
+
+    if (slides.length > 1) {
+        attachSwipe(img, () => { showSlide(currentIdx + 1); syncLightbox(); }, () => { showSlide(currentIdx - 1); syncLightbox(); });
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (!dialog.open || slides.length <= 1) return;
+        if (e.key === 'ArrowLeft') {
+            showSlide(currentIdx - 1);
+            syncLightbox();
+        } else if (e.key === 'ArrowRight') {
+            showSlide(currentIdx + 1);
+            syncLightbox();
+        }
     });
 
     if (closeBtn) {

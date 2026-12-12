@@ -134,19 +134,29 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                         <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Media Saat Ini:</h4>
                         <div id="existing-media-list" class="space-y-2">
                             <?php foreach ($location['media'] as $med): ?>
-                                <div class="flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200 text-xs transition-opacity duration-200" data-media-item="<?= $med['id'] ?>">
-                                    <div class="flex items-center gap-2 overflow-hidden mr-2 min-w-0">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-slate-200 text-xs transition-opacity duration-200" data-media-item="<?= $med['id'] ?>">
+                                    <div class="flex items-center gap-2 overflow-hidden min-w-0 flex-1">
                                         <span class="media-tag media-tag-<?= strtolower($med['media_type']) ?> shrink-0"><?= htmlspecialchars($med['media_type']) ?></span>
                                         <span class="truncate text-slate-600 max-w-xs" title="<?= htmlspecialchars($med['media_url']) ?>"><?= htmlspecialchars($med['media_url']) ?></span>
                                     </div>
-                                    <button type="submit"
-                                            form="delete-media-<?= $med['id'] ?>"
-                                            data-ajax-delete-media
-                                            data-media-id="<?= $med['id'] ?>"
-                                            data-location-id="<?= $location['id'] ?>"
-                                            class="shrink-0 w-7 h-7 inline-flex items-center justify-center text-red-500 hover:text-red-700 hover:bg-red-50 font-bold rounded-lg text-base cursor-pointer"
-                                            aria-label="Hapus media"
-                                            title="Hapus media">&times;</button>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <?php if ($med['media_type'] === 'Image'): ?>
+                                            <input type="text"
+                                                   name="existing_captions[<?= (int)$med['id'] ?>]"
+                                                   value="<?= htmlspecialchars($med['caption'] ?? '') ?>"
+                                                   maxlength="200"
+                                                   placeholder="Keterangan foto (opsional)"
+                                                   class="w-full sm:w-52 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-700 focus:outline-none focus:border-blue-400">
+                                        <?php endif; ?>
+                                        <button type="submit"
+                                                form="delete-media-<?= $med['id'] ?>"
+                                                data-ajax-delete-media
+                                                data-media-id="<?= $med['id'] ?>"
+                                                data-location-id="<?= $location['id'] ?>"
+                                                class="shrink-0 w-7 h-7 inline-flex items-center justify-center text-red-500 hover:text-red-700 hover:bg-red-50 font-bold rounded-lg text-base cursor-pointer"
+                                                aria-label="Hapus media"
+                                                title="Hapus media">&times;</button>
+                                    </div>
                                 </div>
                             <?php endforeach; ?>
                         </div>

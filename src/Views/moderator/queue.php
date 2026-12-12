@@ -22,6 +22,10 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                 <span>🚩</span>
                 <?= count($needsVerificationLocations ?? []) ?> laporan tutup
             </a>
+            <a href="#laporan-foto" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold <?= !empty($mediaReports) ? 'bg-rose-100 text-rose-800 hover:bg-rose-200' : 'bg-slate-100 text-slate-600' ?> transition-colors">
+                <span>🖼️</span>
+                <?= count($mediaReports ?? []) ?> laporan foto
+            </a>
         </div>
     </div>
 
@@ -159,6 +163,78 @@ require_once dirname(__DIR__) . '/layouts/navbar.php';
                             <a href="/locations/<?= $vLoc['id'] ?>/edit" class="btn btn-ghost btn-block btn-xs text-center">
                                 ✎ Edit Detail
                             </a>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <!-- Section 1c: Laporan Foto Galeri -->
+    <section id="laporan-foto" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <span>🖼️</span> Laporan Foto (Hak Cipta &amp; Konten)
+            </h2>
+            <?php if (!empty($mediaReports)): ?>
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">
+                    <?= count($mediaReports) ?> perlu ditinjau
+                </span>
+            <?php endif; ?>
+        </div>
+
+        <?php if (empty($mediaReports)): ?>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-slate-600 text-sm flex items-center gap-2.5">
+                <span>✓</span>
+                <span>Tidak ada laporan foto galeri yang tertunda saat ini.</span>
+            </div>
+        <?php else: ?>
+            <div class="space-y-3">
+                <?php foreach ($mediaReports as $mr): ?>
+                    <?php
+                        $reasonLabel = \App\Models\MediaReport::REASONS[$mr['reason']] ?? $mr['reason'];
+                        $photoSrc = !empty($mr['file_path']) ? '/' . ltrim($mr['file_path'], '/') : ($mr['media_url'] ?? '');
+                    ?>
+                    <div class="bg-white rounded-2xl border border-rose-200 p-5 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+                        <div class="flex items-start gap-4 flex-1 min-w-0">
+                            <?php if ($photoSrc): ?>
+                                <a href="<?= htmlspecialchars($photoSrc) ?>" target="_blank" rel="noopener noreferrer" class="shrink-0 block w-20 h-20 rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                                    <img src="<?= htmlspecialchars($photoSrc) ?>" alt="Foto dilaporkan" class="w-full h-full object-cover">
+                                </a>
+                            <?php endif; ?>
+                            <div class="space-y-1.5 min-w-0">
+                                <div class="flex flex-wrap items-center gap-2 text-xs">
+                                    <span class="px-2.5 py-0.5 rounded-full font-bold bg-rose-100 text-rose-800"><?= htmlspecialchars($reasonLabel) ?></span>
+                                    <span class="text-slate-400">&bull; Dilaporkan oleh @<?= htmlspecialchars($mr['reporter_username'] ?? 'user') ?></span>
+                                    <span class="text-slate-400">&bull; <?= date('d M Y H:i', strtotime($mr['created_at'])) ?></span>
+                                </div>
+                                <h3 class="text-sm font-bold text-slate-900">
+                                    <a href="/locations/<?= (int)$mr['location_id'] ?>" target="_blank" class="hover:text-blue-600">
+                                        <?= htmlspecialchars($mr['location_title'] ?? ('Lokasi #' . $mr['location_id'])) ?>
+                                    </a>
+                                </h3>
+                                <?php if (!empty($mr['caption'])): ?>
+                                    <p class="text-xs text-slate-500 italic">Keterangan foto: &ldquo;<?= htmlspecialchars($mr['caption']) ?>&rdquo;</p>
+                                <?php endif; ?>
+                                <?php if (!empty($mr['notes'])): ?>
+                                    <p class="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5"><?= nl2br(htmlspecialchars($mr['notes'])) ?></p>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 w-full md:w-auto">
+                            <form action="/moderator/media-reports/<?= (int)$mr['id'] ?>/resolve" method="POST" class="flex-1 sm:flex-initial">
+                                <input type="hidden" name="report_action" value="delete_media">
+                                <button type="submit" class="btn btn-danger btn-xs w-full sm:w-auto" onclick="return confirm('Hapus foto ini dari galeri lokasi?')">
+                                    🗑️ Hapus Foto
+                                </button>
+                            </form>
+                            <form action="/moderator/media-reports/<?= (int)$mr['id'] ?>/resolve" method="POST" class="flex-1 sm:flex-initial">
+                                <input type="hidden" name="report_action" value="dismiss">
+                                <button type="submit" class="btn btn-secondary btn-xs w-full sm:w-auto">
+                                    ✓ Abaikan Laporan
+                                </button>
+                            </form>
                         </div>
                     </div>
                 <?php endforeach; ?>

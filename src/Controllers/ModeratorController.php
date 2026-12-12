@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Models\Location;
 use App\Models\LocationMedia;
+use App\Models\MediaReport;
 
 class ModeratorController
 {
@@ -24,6 +25,7 @@ class ModeratorController
         $this->ensureModerator();
         $pendingLocations = Location::getPendingList();
         $needsVerificationLocations = Location::getNeedsVerificationList();
+        $mediaReports = MediaReport::listPending();
         $allLocationsList = Location::allForModeration();
 
         $statusFilter = trim($_GET['status'] ?? '');
@@ -148,6 +150,34 @@ class ModeratorController
         $flashType = $opStatus === 'active' ? 'success' : ($opStatus === 'permanently_closed' ? 'danger' : 'warning');
         Auth::setFlash($flashType, "Status operasional \"{$loc['title']}\" diperbarui menjadi: {$label}.");
         header('Location: ' . $redirectUrl);
+        exit;
+    }
+
+    public function resolveMediaReport(int $reportId): void
+    {
+        $this->ensureModerator();
+
+        $report = MediaReport::find($reportId);
+        if (!$report) {
+            Auth::setFlash('danger', 'Laporan foto tidak ditemukan.');
+            header('Location: /moderator/queue#laporan-foto');
+            exit;
+        }
+
+        $action = trim((string)($_POST['report_action'] ?? 'dismiss'));
+        if ($action === 'delete_media') {
+            $mediaId = (int)$report['media_id'];
+            MediaReport::updateStatus($reportId, 'resolved');
+            LocationMedia::delete($mediaId);
+            ActivityLog::record('MEDIA_REPORT_DELETE', 'location', (int)$report['location_id'], "Menghapus foto #{$mediaId} berdasarkan laporan hak cipta/konten");
+            Auth::setFlash('success', 'Foto bermasalah telah dihapus dan laporan ditandai selesai.');
+        } else {
+            MediaReport::updateStatus($reportId, 'dismissed');
+            ActivityLog::record('MEDIA_REPORT_DISMISS', 'location', (int)$report['location_id'], "Mengabaikan laporan foto #{$report['media_id']}");
+            Auth::setFlash('info', 'Laporan foto diabaikan.');
+        }
+
+        header('Location: /moderator/queue#laporan-foto');
         exit;
     }
 

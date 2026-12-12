@@ -11,6 +11,7 @@ use App\Models\Location;
 use App\Models\LocationLike;
 use App\Models\LocationMedia;
 use App\Models\LocationReview;
+use App\Models\MediaReport;
 use App\Models\Notification;
 use App\Models\UserLocationStatus;
 
@@ -319,6 +320,16 @@ class LocationController
             ]);
         }
 
+        // Update captions of existing photos if edited
+        if (!empty($_POST['existing_captions']) && is_array($_POST['existing_captions'])) {
+            foreach ($_POST['existing_captions'] as $mId => $capText) {
+                $mRow = LocationMedia::find((int)$mId);
+                if ($mRow && (int)$mRow['location_id'] === $id) {
+                    LocationMedia::updateCaption((int)$mId, (string)$capText);
+                }
+            }
+        }
+
         $uploadErrors = [];
         if (self::hasUploadedFiles($_FILES['gallery_photos'] ?? null)) {
             $uploadErrors = array_merge($uploadErrors, $this->handleMultiplePhotoUploads($id, $_FILES['gallery_photos']));
@@ -446,6 +457,31 @@ class LocationController
 
         Auth::setFlash('success', 'Media berhasil dihapus.');
         header('Location: /locations/' . $locationId . '/edit');
+        exit;
+    }
+
+    public function reportMedia(int $mediaId): void
+    {
+        $media = LocationMedia::find($mediaId);
+        if (!$media) {
+            http_response_code(404);
+            return;
+        }
+        $locationId = (int)$media['location_id'];
+
+        if (!Auth::check()) {
+            Auth::redirectToLogin('/locations/' . $locationId, 'Silakan masuk terlebih dahulu untuk melaporkan foto.');
+        }
+
+        $reason = trim((string)($_POST['reason'] ?? 'copyright'));
+        $notes = trim((string)($_POST['notes'] ?? ''));
+
+        MediaReport::create($mediaId, $locationId, (int)Auth::id(), $reason, $notes);
+        $reasonLabel = MediaReport::REASONS[$reason] ?? $reason;
+        ActivityLog::record('MEDIA_REPORT', 'location', $locationId, "Melaporkan foto #{$mediaId} ({$reasonLabel})");
+
+        Auth::setFlash('info', 'Terima kasih! Laporan foto telah dikirim ke Moderator untuk ditinjau.');
+        header('Location: /locations/' . $locationId);
         exit;
     }
 
@@ -958,8 +994,10 @@ class LocationController
     private function handleMultiplePhotoUploads(int $locationId, array $fileBag): array
     {
         $errors = [];
-        foreach (self::normalizeFileArray($fileBag) as $file) {
-            $err = $this->handleSinglePhotoUpload($locationId, $file);
+        $captions = $_POST['photo_captions'] ?? [];
+        foreach (self::normalizeFileArray($fileBag) as $idx => $file) {
+            $caption = is_array($captions) ? trim((string)($captions[$idx] ?? '')) : '';
+            $err = $this->handleSinglePhotoUpload($locationId, $file, $caption !== '' ? $caption : null);
             if ($err !== null) {
                 $errors[] = $err;
             }
@@ -970,7 +1008,7 @@ class LocationController
     /**
      * Uploads a single photo for the photo gallery (max 500 KB per photo).
      */
-    private function handleSinglePhotoUpload(int $locationId, array $file): ?string
+    private function handleSinglePhotoUpload(int $locationId, array $file, ?string $caption = null): ?string
     {
         $maxPhotoBytes = 500 * 1024; // 500 KB
         $fileNameLabel = htmlspecialchars((string)($file['name'] ?? 'foto'));
@@ -1049,6 +1087,8 @@ class LocationController
             'media_type' => 'Image',
             'media_url' => '/uploads/' . $filename,
             'file_path' => $filename,
+            'caption' => $caption,
+            'uploaded_by' => Auth::id(),
         ]);
 
         return null;

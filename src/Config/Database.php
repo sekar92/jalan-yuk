@@ -68,10 +68,11 @@ class Database
                 self::$driver = 'mysql';
                 self::$instance = $pdo;
 
-                // Auto-apply incremental schema migrations if core v2.4/v2.5 tables are missing
+                // Auto-apply incremental schema migrations if core tables are missing
                 $hasUls = (bool)$pdo->query("SHOW TABLES LIKE 'user_location_statuses'")->fetchColumn();
                 $hasNotif = (bool)$pdo->query("SHOW TABLES LIKE 'notifications'")->fetchColumn();
-                if (!$hasUls || !$hasNotif) {
+                $hasMediaReports = (bool)$pdo->query("SHOW TABLES LIKE 'media_reports'")->fetchColumn();
+                if (!$hasUls || !$hasNotif || !$hasMediaReports) {
                     self::ensureUpgrades($pdo, 'mysql');
                 }
 
@@ -379,6 +380,21 @@ class Database
                     FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE
                 );
                 CREATE INDEX IF NOT EXISTS idx_notif_user_read ON notifications(user_id, is_read, created_at);
+
+                CREATE TABLE IF NOT EXISTS media_reports (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    media_id INTEGER NOT NULL,
+                    location_id INTEGER NOT NULL,
+                    reporter_id INTEGER NULL,
+                    reason VARCHAR(30) NOT NULL DEFAULT 'copyright' CHECK(reason IN ('copyright', 'irrelevant', 'inappropriate', 'other')),
+                    notes TEXT NULL,
+                    status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'resolved', 'dismissed')),
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (media_id) REFERENCES location_media(id) ON DELETE CASCADE,
+                    FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE,
+                    FOREIGN KEY (reporter_id) REFERENCES users(id) ON DELETE SET NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_media_report_status ON media_reports(status, created_at);
             ");
 
             // Upgrade SQLite location_media CHECK constraint to allow 'Video' if created with older schema
@@ -540,11 +556,30 @@ class Database
                     CONSTRAINT `fk_notif_actor` FOREIGN KEY (`actor_id`) REFERENCES `users`(`id`) ON DELETE SET NULL,
                     CONSTRAINT `fk_notif_location` FOREIGN KEY (`location_id`) REFERENCES `locations`(`id`) ON DELETE CASCADE
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+                CREATE TABLE IF NOT EXISTS `media_reports` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `media_id` INT NOT NULL,
+                    `location_id` INT NOT NULL,
+                    `reporter_id` INT NULL,
+                    `reason` ENUM('copyright', 'irrelevant', 'inappropriate', 'other') NOT NULL DEFAULT 'copyright',
+                    `notes` TEXT NULL,
+                    `status` ENUM('pending', 'resolved', 'dismissed') NOT NULL DEFAULT 'pending',
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX `idx_media_report_status` (`status`, `created_at`),
+                    CONSTRAINT `fk_mr_media` FOREIGN KEY (`media_id`) REFERENCES `location_media`(`id`) ON DELETE CASCADE,
+                    CONSTRAINT `fk_mr_location` FOREIGN KEY (`location_id`) REFERENCES `locations`(`id`) ON DELETE CASCADE,
+                    CONSTRAINT `fk_mr_reporter` FOREIGN KEY (`reporter_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             ");
         }
 
         self::addMissingColumns($pdo, $driver, 'location_reviews', [
             'is_pinned' => $driver === 'mysql' ? 'TINYINT(1) NOT NULL DEFAULT 0' : 'INTEGER NOT NULL DEFAULT 0',
+        ]);
+        self::addMissingColumns($pdo, $driver, 'location_media', [
+            'caption'     => $driver === 'mysql' ? 'VARCHAR(200) NULL DEFAULT NULL' : 'VARCHAR(200)',
+            'uploaded_by' => $driver === 'mysql' ? 'INT NULL DEFAULT NULL' : 'INTEGER',
         ]);
 
         // Migrate legacy locations.visit_status -> user_location_statuses and drop old column safely
