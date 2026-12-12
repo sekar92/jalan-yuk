@@ -29,7 +29,16 @@ class ProfileController
         if (!in_array($activeTab, ['curated', 'wishlist', 'visited', 'favorite'], true)) {
             $activeTab = 'curated';
         }
-        $topLocation = !empty($curatedLocations) ? $curatedLocations[0] : null;
+        $topLocation = null;
+        if (!empty($curatedLocations)) {
+            $sortedForTop = $curatedLocations;
+            usort($sortedForTop, static function (array $a, array $b): int {
+                $scoreA = ((int)$a['like_count'] * 2) + ((int)($a['recommendation_count'] ?? 0) * 3) + ((float)$a['avg_rating'] * 3) + (int)$a['review_count'];
+                $scoreB = ((int)$b['like_count'] * 2) + ((int)($b['recommendation_count'] ?? 0) * 3) + ((float)$b['avg_rating'] * 3) + (int)$b['review_count'];
+                return $scoreB <=> $scoreA;
+            });
+            $topLocation = $sortedForTop[0];
+        }
 
         require_once dirname(__DIR__) . '/Views/profile/show.php';
     }

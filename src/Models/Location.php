@@ -122,11 +122,9 @@ class Location
 
         $sort = $filters['sort'] ?? 'default';
         if ($sort === 'recommended') {
-            $sql .= " ORDER BY (l.operational_status = 'permanently_closed') ASC, recommendation_count DESC, l.is_editor_pick DESC, l.created_at DESC";
-        } elseif ($sort === 'latest') {
-            $sql .= " ORDER BY (l.operational_status = 'permanently_closed') ASC, l.created_at DESC";
+            $sql .= " ORDER BY (l.operational_status = 'permanently_closed') ASC, recommendation_count DESC, l.is_editor_pick DESC, l.created_at DESC, l.id DESC";
         } else {
-            $sql .= " ORDER BY (l.operational_status = 'permanently_closed') ASC, l.is_editor_pick DESC, recommendation_count DESC, l.created_at DESC";
+            $sql .= " ORDER BY (l.operational_status = 'permanently_closed') ASC, l.created_at DESC, l.id DESC";
         }
 
         $stmt = $pdo->prepare($sql);
@@ -184,7 +182,7 @@ class Location
     }
 
     /**
-     * Published locations curated by a user, ordered by popularity (likes + rating + recommendations).
+     * Published locations curated by a user, ordered by newest added first.
      */
     public static function getPublishedByUser(int $userId, ?int $viewerUserId = null): array
     {
@@ -192,7 +190,7 @@ class Location
         $viewerUid = $viewerUserId ?? (Auth::id() ?? 0);
         $stmt = $pdo->prepare(
             self::buildBaseSelect() . " WHERE l.user_id = :user_id AND l.approval_status = 'Published'
-            ORDER BY (like_count * 2 + recommendation_count * 3 + avg_rating * 3 + review_count) DESC, like_count DESC, avg_rating DESC, l.created_at DESC"
+            ORDER BY l.created_at DESC, l.id DESC"
         );
         $stmt->execute([':user_id' => $userId, ':viewer_uid' => (int)$viewerUid]);
         return $stmt->fetchAll();

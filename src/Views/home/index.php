@@ -241,7 +241,7 @@ $buildHomeUrl = static function (array $overrides = []) use ($activeCategory, $a
                 <?php if (!empty($searchQuery)): ?>
                     Hasil Pencarian: "<span class="text-blue-600"><?= htmlspecialchars($searchQuery) ?></span>"
                 <?php else: ?>
-                    Daftar Tempat Rekomendasi
+                    Daftar Tempat Terbaru Jalan Yuk!
                 <?php endif; ?>
                 <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700"><?= (int)($totalItems ?? count($locations)) ?> tempat</span>
             </h2>
